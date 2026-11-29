@@ -1,0 +1,5 @@
+# Never upload local secrets with `vercel deploy`; set them in Vercel instead.
+.env*
+!.env.example
+node_modules
+.next
