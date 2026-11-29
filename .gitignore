@@ -1,0 +1,17 @@
+# secrets
+.env
+.env.local
+.env.*.local
+
+# dependencies and builds
+node_modules/
+.next/
+out/
+dist/
+.vercel/
+__pycache__/
+.venv/
+
+# misc
+.DS_Store
+*.log
