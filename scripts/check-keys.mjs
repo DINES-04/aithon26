@@ -47,9 +47,9 @@ await check("Supabase (anon key)", ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUP
 
 await check("Supabase (service role)", ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"], async () => {
   const k = env.SUPABASE_SERVICE_ROLE_KEY;
-  const r = await http(`${env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "")}/auth/v1/admin/users?per_page=1`, {
-    headers: { apikey: k, Authorization: `Bearer ${k}` },
-  });
+  // New-style secret keys (sb_secret_...) go only in the apikey header; legacy JWT keys also need Bearer.
+  const headers = k.startsWith("sb_secret_") ? { apikey: k } : { apikey: k, Authorization: `Bearer ${k}` };
+  const r = await http(`${env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "")}/auth/v1/admin/users?per_page=1`, { headers });
   return [r.status === 200, `HTTP ${r.status}`];
 });
 
