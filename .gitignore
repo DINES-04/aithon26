@@ -1,17 +1,33 @@
-# secrets
+# secrets: never commit real keys (.env.example is the safe template)
 .env
 .env.local
 .env.*.local
+.env*.local
 
-# dependencies and builds
-node_modules/
-.next/
-out/
-dist/
-.vercel/
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js / builds
+/.next/
+/out/
+/build
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# vercel
+.vercel
+
+# python (if used)
 __pycache__/
 .venv/
 
 # misc
 .DS_Store
-*.log
+*.pem
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
