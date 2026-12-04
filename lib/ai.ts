@@ -56,7 +56,8 @@ async function askClaude(prompt: string, system?: string): Promise<AiResult> {
 }
 
 async function askGemini(prompt: string, system?: string): Promise<AiResult> {
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  // "-latest" aliases return 404 for new keys; gemini-3.5-flash answered in ~6 s when tested (Dec 2026).
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const response = await ai.models.generateContent({
     model,
