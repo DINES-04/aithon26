@@ -35,3 +35,6 @@ yarn-error.log*
 # added by `vercel link`; keep the safe template tracked
 .env*
 !.env.example
+
+# personal Claude Code settings
+.claude/settings.local.json
