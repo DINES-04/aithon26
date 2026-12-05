@@ -1,26 +1,35 @@
 @import "tailwindcss";
 
+/* Calm clinical palette. Deliberately no red/amber: the app must not look like triage. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f9f8;
+  --foreground: #14302d;
+  --surface: #ffffff;
+  --line: #d9e4e1;
+  --muted: #5b716d;
+  --primary: #0f6b64;
+  --primary-soft: #e3f1ef;
+  --notice: #e8eef9;
+  --notice-ink: #24406f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-ink: var(--foreground);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-notice: var(--notice);
+  --color-notice-ink: var(--notice-ink);
+  --font-sans: var(--font-geist-sans), var(--font-tamil), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
