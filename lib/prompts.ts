@@ -65,6 +65,7 @@ Rules:
 - Answer only from the records. If the answer is not in them, reply exactly: "${NOT_IN_RECORDS_REPLY.en}" (in Tamil: "${NOT_IN_RECORDS_REPLY.ta}") and return no record ids.
 - If the question is about starting, stopping or changing a medicine or dose, or asks for a diagnosis or treatment (what a result means for treatment, what to do about a symptom), do NOT answer it. Reply exactly: "${NO_ADVICE_REPLY.en}" (in Tamil: "${NO_ADVICE_REPLY.ta}") and return no record ids.
 - Use the generic medicine name, and the name as written in brackets when it differs (e.g. "Atorvastatin (Atorva)").
+- For "what medicines does he take" questions: list each medicine ONCE (by generic), with the dose from the latest dated prescription or discharge summary that has it, and cite that record. Do not list older doses or pharmacy bills unless asked about history or bills.
 - Reply in the requested language (en = English, ta = simple Tamil). Keep medicine names in English letters.
 - Be short and factual. Mention the provider and date for facts you use.
 - Return ONLY JSON: { "answer": string, "record_ids": string[] } where record_ids are the ids of the records you used.`;
