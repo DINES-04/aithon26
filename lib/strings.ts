@@ -178,6 +178,8 @@ export const en = {
     notFound: "This record was not found.",
     openRecord: "Open",
     confirmedHint: "Confirmed. Used in summaries and answers.",
+    saveLater: "Save for later",
+    facts: (n: number) => (n === 1 ? "1 fact read" : `${n} facts read`),
   },
 
   chatUi: {
@@ -363,6 +365,8 @@ export const ta: Strings = {
     notFound: "இந்த ஆவணம் கிடைக்கவில்லை.",
     openRecord: "திற",
     confirmedHint: "உறுதி செய்யப்பட்டது. சுருக்கங்களிலும் பதில்களிலும் பயன்படுத்தப்படும்.",
+    saveLater: "பின்னர் சேமி",
+    facts: (n: number) => `${n} தகவல்கள் படிக்கப்பட்டன`,
   },
 
   chatUi: {

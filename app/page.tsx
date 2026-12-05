@@ -1,72 +1,63 @@
 "use client";
 
-// Landing: no login. One demo caregiver, one synthetic patient.
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+// Home (change log C14): one big Emergency button, then the other everyday actions.
+import Link from "next/link";
 import { useLang } from "@/components/ui/lang";
+import { Card } from "@/components/ui/Card";
 import { CAREGIVER, PATIENT } from "@/lib/patient";
 
-export default function Landing() {
+export default function Home() {
   const { t } = useLang();
+  const h = t.home;
   const l = t.landing;
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4 pt-2">
-        <p className="w-fit rounded-full bg-notice px-3 py-1 text-xs font-semibold text-notice-ink">
-          {l.synthetic} · {l.demoNotice}
+    <div className="flex flex-col gap-5">
+      <section>
+        <p className="text-sm text-muted">
+          {l.caregiver}: {CAREGIVER.name}
         </p>
-        <h1 className="text-balance text-xl font-semibold leading-snug sm:text-3xl">{l.hook}</h1>
-        <p className="text-pretty text-muted">{l.sub}</p>
+        <h1 className="mt-0.5 text-2xl font-semibold sm:text-3xl">
+          {PATIENT.name}, {PATIENT.age}
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          {l.bloodGroup} {PATIENT.blood_group} · {l.emergencyContact}: {PATIENT.emergency_contact.phone}
+        </p>
       </section>
+
+      <Link
+        href="/visit?type=emergency"
+        className="block rounded-2xl bg-primary p-5 text-white shadow-sm transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        <span className="block text-2xl font-semibold">{h.emergency}</span>
+        <span className="mt-1 block text-sm leading-relaxed text-white/90">{h.emergencySub}</span>
+      </Link>
+
+      <div className="grid gap-3">
+        <Tile href="/visit" title={h.prepare} sub={h.prepareSub} />
+        <Tile href="/records/new" title={h.addRecord} />
+        <Tile href="/chat" title={h.ask} />
+      </div>
 
       <Card>
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">{l.patientLabel}</p>
-        <div className="mt-1 flex items-baseline justify-between gap-3">
-          <h2 className="text-xl font-semibold">{PATIENT.name}</h2>
-          <span className="text-sm text-muted">
-            {l.caregiver}: {CAREGIVER.name}
-          </span>
-        </div>
-        <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-          <Fact label={l.age} value={String(PATIENT.age)} />
-          <Fact label={l.bloodGroup} value={PATIENT.blood_group} />
-          <Fact
-            label={l.emergencyContact}
-            value={`${PATIENT.emergency_contact.name} · ${PATIENT.emergency_contact.phone}`}
-            wide
-          />
-        </dl>
-        <ButtonLink href="/records" className="mt-5">
-          {l.start}
-        </ButtonLink>
+        <p className="text-pretty text-sm text-muted">{l.hook}</p>
       </Card>
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">{l.howTitle}</h2>
-        <ol className="grid gap-3 sm:grid-cols-2">
-          {l.steps.map((s, i) => (
-            <li key={s.title} className="flex gap-3 rounded-xl border border-line bg-surface p-4">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
-                {i + 1}
-              </span>
-              <div>
-                <h3 className="font-medium">{s.title}</h3>
-                <p className="mt-1 text-sm text-muted">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <p className="w-fit rounded-full bg-notice px-3 py-1 text-xs font-semibold text-notice-ink">
+        {l.synthetic} · {l.demoNotice}
+      </p>
     </div>
   );
 }
 
-function Fact({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+function Tile({ href, title, sub }: { href: string; title: string; sub?: string }) {
   return (
-    <div className={wide ? "col-span-2 sm:col-span-1" : ""}>
-      <dt className="text-muted">{label}</dt>
-      <dd className="mt-0.5 font-medium">{value}</dd>
-    </div>
+    <Link
+      href={href}
+      className="block min-h-16 rounded-xl border border-line bg-surface p-4 hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <span className="block font-medium">{title}</span>
+      {sub && <span className="mt-0.5 block text-sm text-muted">{sub}</span>}
+    </Link>
   );
 }
