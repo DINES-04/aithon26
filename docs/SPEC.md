@@ -282,3 +282,12 @@ Priority: C13 + C1 + C3 are CORE (14:00 checkpoint). C14–C17 polish (cheap). C
 | C19 | QA before 15:30: source chip tap shows full provider + date + source_text; Tamil switch on every screen; **beat 4** (confirm record #6 → allergy at top of Emergency, "no allergy" gap gone); QR opens on a phone once sprint is merged to main. | Sarvesh | Open |
 
 **Not today (pitch as next steps):** public marketing site → sign-in → this app; per-user accounts.
+
+### 13:55 · Data functions, C18 backend, status (Sanjay)
+| ID | Change | Owner | Status |
+|---|---|---|---|
+| C20 | **`lib/api-client.ts`** (from the 13:25 task list): `getRecords`, `extractRecord(file, note?)` (resizes to 1600 px JPEG), `saveRecord(draft, status)` (photo to the private bucket, note saved), `getSummary`, `createShare`, `askChat`, `getShare`. How to use them: **`docs/API.md`**. Tested against the live database. | Sanjay | Done |
+| C21 | **C18 backend done:** `/api/extract` passes the note to `extractPrompt` (live test: a misleading note was ignored, the document won); `caregiver_note` column added in Supabase and in `supabase/schema.sql`; `saveRecord` stores it. Left for C18: the note box on Add record and "Added by Lakshmi" on the record (Naveen, per the 13:25 task list). | Sanjay | Done |
+| C22 | **`/visit` and `/share` built and live:** visit-type selector, `/visit?type=emergency`, Emergency order, C16 "Other current medicines" on the caregiver side, "Not yet checked" note, footer; Share = C1 consent first (C2 wording, EN + TA), then QR + link + expiry in IST + Copy link + "Open as the doctor". From 13:25 these files are Naveen's. | Sanjay | Done |
+| C23 | **Imaan added 15 older confirmed records** (2023 – Apr 2026, 10 more providers). Summary unchanged (same 3 gaps, same current medicines); chat lists only current medicines. Put their SQL in `supabase/seed.sql` so a seed rerun keeps them. QA step 1 / C17 header becomes **"20 records · 15 providers"**. | Imaan (SQL in repo), Sarvesh (QA numbers) | Open |
+| C24 | Remove Sanjay's test record before the demo: `delete from public.records where id = '4615f5fc-b69f-4863-bed6-a30801de8fb7';` | Imaan | Open |
