@@ -7,7 +7,7 @@ import type { Lang } from "./types";
 
 export const en = {
   appName: "Ramesh's Records",
-  nav: { records: "Records", summary: "Visit", chat: "Ask" },
+  nav: { home: "Dashboard", records: "Records", summary: "Visit summary", chat: "Ask" },
   lang: { label: "Language", en: "English", ta: "தமிழ்" },
 
   landing: {
@@ -188,13 +188,35 @@ export const en = {
     suggestions: ["What tablets does Appa take?", "Does he have any allergies?", "What was his last HbA1c?"],
     empty: "Ask a question about Ramesh's checked records.",
   },
+
+  dash: {
+    overview: "Overview",
+    recordsTile: "Records",
+    recordsSub: (confirmed: number, unchecked: number) =>
+      unchecked ? `${confirmed} confirmed · ${unchecked} not yet checked` : `${confirmed} confirmed`,
+    medicinesTile: "Current medicines",
+    medicinesSub: (n: number) => (n ? `${n} under blood thinners and insulin` : "From the latest prescriptions"),
+    gapsTile: "Gaps found",
+    gapsSub: "Facts to look at together",
+    allergiesTile: "Allergies recorded",
+    allergiesNone: "None",
+    allergiesSub: "In checked records",
+    currentMedicines: "Current medicines",
+    gapsNone: "No gaps found in the checked records.",
+    timeline: "Care timeline",
+    timelineSub: "Every record, oldest first",
+    viewAll: "View all",
+    actions: "Quick actions",
+    openSummary: "Open the visit summary",
+    updated: "Built from confirmed records only",
+  },
 };
 
 export type Strings = typeof en;
 
 export const ta: Strings = {
   appName: "ரமேஷின் ஆவணங்கள்",
-  nav: { records: "ஆவணங்கள்", summary: "சந்திப்பு", chat: "கேளுங்கள்" },
+  nav: { home: "முகப்பு", records: "ஆவணங்கள்", summary: "சந்திப்பு சுருக்கம்", chat: "கேளுங்கள்" },
   lang: { label: "மொழி", en: "English", ta: "தமிழ்" },
 
   landing: {
@@ -374,6 +396,28 @@ export const ta: Strings = {
     error: "பதிலைப் பெற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
     suggestions: ["அப்பா என்ன மாத்திரை சாப்பிடுகிறார்?", "அவருக்கு ஏதேனும் ஒவ்வாமை உள்ளதா?", "அவரது கடைசி HbA1c எவ்வளவு?"],
     empty: "ரமேஷின் சரிபார்க்கப்பட்ட ஆவணங்களைப் பற்றி கேள்வி கேளுங்கள்.",
+  },
+
+  dash: {
+    overview: "மேலோட்டம்",
+    recordsTile: "ஆவணங்கள்",
+    recordsSub: (confirmed: number, unchecked: number) =>
+      unchecked ? `${confirmed} உறுதி · ${unchecked} சரிபார்க்கப்படவில்லை` : `${confirmed} உறுதி செய்யப்பட்டவை`,
+    medicinesTile: "தற்போதைய மருந்துகள்",
+    medicinesSub: (n: number) => (n ? `${n} இரத்தம் மெலிக்கும் மருந்து / இன்சுலின்` : "சமீபத்திய மருந்துச் சீட்டுகளிலிருந்து"),
+    gapsTile: "கண்டறியப்பட்ட இடைவெளிகள்",
+    gapsSub: "சேர்ந்து பார்க்க வேண்டிய தகவல்கள்",
+    allergiesTile: "பதிவான ஒவ்வாமைகள்",
+    allergiesNone: "இல்லை",
+    allergiesSub: "சரிபார்க்கப்பட்ட ஆவணங்களில்",
+    currentMedicines: "தற்போதைய மருந்துகள்",
+    gapsNone: "சரிபார்க்கப்பட்ட ஆவணங்களில் இடைவெளிகள் இல்லை.",
+    timeline: "சிகிச்சை நாட்காட்டி",
+    timelineSub: "எல்லா ஆவணங்களும், பழையது முதலில்",
+    viewAll: "அனைத்தையும் பார்",
+    actions: "விரைவு செயல்கள்",
+    openSummary: "சந்திப்பு சுருக்கத்தைத் திற",
+    updated: "உறுதி செய்த ஆவணங்களிலிருந்து மட்டும்",
   },
 };
 

@@ -94,7 +94,7 @@ export default function RecordReview({
               </p>
               <Field label={t.add.genericLabel}>
                 <input
-                  className={`${input} ${m.generic?.trim() ? "" : "border-[#6a3fa0] bg-[#f0eaf8]"}`}
+                  className={`${input} ${m.generic?.trim() ? "" : "border-stamp bg-notice"}`}
                   value={m.generic ?? ""}
                   placeholder={t.add.genericPlaceholder}
                   onChange={(e) => patch(meds, setMeds, i, { generic: e.target.value })}

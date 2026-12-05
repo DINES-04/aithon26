@@ -9,6 +9,7 @@ import { ButtonLink, Button } from "@/components/ui/Button";
 import { Card, PageTitle } from "@/components/ui/Card";
 import { Cited, fmtDate } from "@/components/ui/Cited";
 import { useLang } from "@/components/ui/lang";
+import { Stamp } from "@/components/ui/Stamp";
 import { getRecords } from "@/lib/api-client";
 import { CAREGIVER } from "@/lib/patient";
 import type { MedicalRecord } from "@/lib/types";
@@ -93,8 +94,9 @@ function RecordCard({ r }: { r: MedicalRecord }) {
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-start gap-3">
+        <Stamp provider={r.provider} date={r.record_date} />
+        <div className="min-w-0 flex-1">
           <h2 className="font-semibold">{t.recordTypes[r.type]}</h2>
           <p className="text-sm text-muted">
             {r.provider} · {fmtDate(r.record_date)}

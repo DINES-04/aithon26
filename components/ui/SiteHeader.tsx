@@ -18,7 +18,7 @@ export default function SiteHeader() {
   ];
 
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="border-b border-line bg-surface lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex min-w-0 items-center gap-2 font-semibold text-primary">
           {t.appName}
