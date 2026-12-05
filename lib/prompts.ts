@@ -33,6 +33,8 @@ Rules:
 - All values in English. "source_text" = the exact words from the document for that item, copied as written (Tamil stays in Tamil script).
 - Tests: "panel" must be one of: ${PANEL_LIST}. Example: LDL -> "Lipid profile"; HbA1c -> "HbA1c"; creatinine -> "Kidney function".
 - Follow-up: kind "test" when a test is to be repeated/done ("test_name" = one panel from the list above); kind "visit" for review visits ("test_name": null).
+- "medicines" = drugs only. Leave out non-drug advice (gargles, steam, diet, exercise, physiotherapy).
+- Home self-checks (e.g. "check sugar at home") are NOT follow-ups. A follow-up test is a lab test the doctor asks to be done or repeated.
 - Allergies written in Tamil (e.g. "பென்சிலின் ஒவ்வாமை") -> name "Penicillin", source_text in Tamil.
 - If something is unreadable or not present, leave it out. Never invent medicines, doses, values or dates. Empty arrays are fine.`;
 
