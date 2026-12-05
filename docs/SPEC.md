@@ -267,3 +267,18 @@ Rules: never edit text above this section. Add new changes as new rows. Owners u
 | C10 | **Tamil summary text needs no AI:** gap messages are written in Tamil in `lib/summary.ts` (`buildSummary(records, visitType, "ta")`). The doctor share is always English. | Sanjay | Done |
 | C11 | Naveen: when replacing the landing page, drop the "AI test" box from `app/page.tsx` (its endpoint is gone). | Naveen | Open |
 | C12 | Each teammate uses their **own free Gemini key** in their `.env.local`; the team key is for the live site only. | All | Open |
+
+### 13:00 · Screens, flow, caregiver note (Sarvesh)
+Priority: C13 + C1 + C3 are CORE (14:00 checkpoint). C14–C17 polish (cheap). C18 after core.
+
+| ID | Change | Owner | Status |
+|---|---|---|---|
+| C13 | **Mockup → real screens. Don't build twice.** Reuse the /mockup components on the real routes (app/records, app/visit, app/share, app/chat, app/d) and wire them to /api/summary, /api/share, /api/chat, /api/extract. Keep /mockup working as a backup demo if live calls fail. | Naveen + Dinesh (UI), Imaan (APIs) | Open |
+| C14 | **One-tap Emergency.** Home shows one big "Emergency" button + "Prepare for a visit" + "Add record" + "Ask". Emergency → Emergency summary → consent (C1) → QR. Skips the visit-type step. | Dinesh | Open |
+| C15 | **Calmer caregiver summary** (New specialist / Follow-up only): gaps collapse into one chip "N things to check" (tap to expand); sections = Medicines (open) · Conditions & allergies · Tests & follow-ups (collapsed). **Emergency and doctor view stay fully expanded.** | Naveen | Open |
+| C16 | Emergency + doctor view: second medicines section is titled **"Other current medicines"** and excludes what's already under "Blood thinners and insulin on record" (no duplicate Clopidogrel). | Naveen (doctor view), Dinesh (visit) | Open |
+| C17 | Text fixes: generic-name placeholder → "Type the generic name" (no suggested composition); records header → "5 records · 5 providers". | Dinesh | Open |
+| C18 | **Caregiver note (optional) on Add record**, e.g. "Neurology follow-up, Dr. Ranganathan". Sent to /api/extract as a **hint for provider/type/date only – the document always wins**. Saved in `records.caregiver_note`, shown on the record as "Added by Lakshmi". **Never a cited fact, not used by SUMMARY RULES or the chatbot.** SQL: `alter table public.records add column caregiver_note text;` | Dinesh (field), Imaan (SQL + save), Sanjay (extract prompt) | Open |
+| C19 | QA before 15:30: source chip tap shows full provider + date + source_text; Tamil switch on every screen; **beat 4** (confirm record #6 → allergy at top of Emergency, "no allergy" gap gone); QR opens on a phone once sprint is merged to main. | Sarvesh | Open |
+
+**Not today (pitch as next steps):** public marketing site → sign-in → this app; per-user accounts.
