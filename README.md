@@ -21,16 +21,16 @@ node scripts/check-keys.mjs   # Supabase and Gemini should say OK
 npm run dev                   # open http://localhost:3000
 ```
 
-The home page is a temporary setup check (connected services and an AI test box) until the real screens replace it.
+The home page is a temporary setup check until the real screens replace it. Read `docs/SPEC.md` for the plan.
 
 ## What's where
 
 | Path | What it does |
 |---|---|
 | `app/page.tsx` | Temporary setup-check page |
-| `app/api/ai/route.ts` | `POST /api/ai` with `{ "prompt": "...", "system": "..." }` returns `{ text }` |
+| `app/api/extract`, `summary`, `share`, `chat` | The app's API routes (see `docs/SPEC.md`) |
 | `app/api/health/route.ts` | `GET /api/health` shows which keys are configured (never the keys themselves) |
-| `lib/ai.ts` | `askAI(prompt, system)`: uses Claude if `ANTHROPIC_API_KEY` is set, otherwise Gemini |
+| `lib/ai.ts` | AI helper: photos go Gemini → Groq, text goes Groq → Gemini (both free) |
 | `lib/supabase.ts` | Supabase client for the browser |
 | `scripts/check-keys.mjs` | Tests every API key without printing it |
 

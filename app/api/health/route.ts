@@ -8,6 +8,5 @@ export async function GET() {
   return Response.json({
     supabase: has("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"),
     ai: aiProvider(),
-    sarvam: has("SARVAM_API_KEY"),
   });
 }

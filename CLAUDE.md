@@ -25,13 +25,13 @@ A family caregiver (e.g. a son or daughter caring for a parent who had a stroke)
   - Middleware is now `proxy`.
 - Supabase (Postgres, email/password auth, storage), project `aithon26`, Mumbai. Browser client: `lib/supabase.ts` (publishable key only). Email confirmation is off.
   - New tables: write SQL with RLS enabled and explicit policies; keep it in `supabase/` so teammates can rerun it.
-- AI: `askAI(prompt, system)` in `lib/ai.ts` (Claude if `ANTHROPIC_API_KEY`, else Gemini `gemini-3.5-flash`; never `-latest` aliases). HTTP: `POST /api/ai` with `{ prompt, system }`.
+- AI (free): `askAI` / `askAIJson` in `lib/ai.ts`. Photos go Gemini `gemini-3.5-flash` → Groq; text goes Groq `openai/gpt-oss-120b` → Gemini, with automatic fallback on rate limits. Never `-latest` aliases. No generic AI endpoint: AI is only called inside our own routes.
 - Hosting: Vercel, https://aithon26.vercel.app. Deploy: `vercel deploy --prod`. Env vars must also be added in Vercel.
 
 ## Rules
 
 - Secrets live only in `.env.local`. Never commit it, never print keys, never put them in client code. Only `NEXT_PUBLIC_*` values may reach the browser.
-- Mobile-first UI; Indian context (₹, Tamil/English, WhatsApp).
+- Mobile-first UI; Tamil/English.
 - Before pushing a big change: `npm run build` and `npm run lint`.
 - Small commits, `git pull` before starting work. One person per file where possible.
 - No Claude/AI attribution lines in commit messages.

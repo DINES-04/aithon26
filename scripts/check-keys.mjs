@@ -42,14 +42,6 @@ await check("Supabase (anon key)", ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUP
   return [r.status === 200, `HTTP ${r.status}`];
 });
 
-await check("Supabase (service role)", ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"], async () => {
-  const k = env.SUPABASE_SERVICE_ROLE_KEY;
-  // New-style secret keys (sb_secret_...) go only in the apikey header; legacy JWT keys also need Bearer.
-  const headers = k.startsWith("sb_secret_") ? { apikey: k } : { apikey: k, Authorization: `Bearer ${k}` };
-  const r = await http(`${env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "")}/auth/v1/admin/users?per_page=1`, { headers });
-  return [r.status === 200, `HTTP ${r.status}`];
-});
-
 await check("Anthropic (Claude)", ["ANTHROPIC_API_KEY"], async () => {
   const r = await http("https://api.anthropic.com/v1/models?limit=1", {
     headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
@@ -64,14 +56,11 @@ await check("Google Gemini", ["GEMINI_API_KEY"], async () => {
   return [r.status === 200, `HTTP ${r.status}`];
 });
 
-await check("Sarvam AI", ["SARVAM_API_KEY"], async () => {
-  const r = await http("https://api.sarvam.ai/translate", {
-    method: "POST",
-    headers: { "api-subscription-key": env.SARVAM_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ input: "Hello", source_language_code: "en-IN", target_language_code: "ta-IN" }),
+await check("Groq", ["GROQ_API_KEY"], async () => {
+  const r = await http("https://api.groq.com/openai/v1/models", {
+    headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
   });
-  if (r.status === 401 || r.status === 403) return [false, `HTTP ${r.status} (key rejected)`];
-  return [r.status === 200, r.status === 200 ? "HTTP 200 (translated to Tamil)" : `HTTP ${r.status} (key accepted, check request)`];
+  return [r.status === 200, `HTTP ${r.status}`];
 });
 
 // Local tools that log in through the browser rather than .env
