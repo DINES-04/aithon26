@@ -1,0 +1,221 @@
+"use client";
+
+// Visit summary for the caregiver (CORE 2). Calls /api/summary; every item is cited to its source record.
+// /visit?type=emergency opens straight on Emergency (one-tap from home, change log C14).
+// Not triage: no red/amber, no scores, no "risk" words. Ordering of recorded facts only.
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
+import { PageTitle, SectionCard } from "@/components/ui/Card";
+import { Cited, fmtDate } from "@/components/ui/Cited";
+import { useLang } from "@/components/ui/lang";
+import { PATIENT } from "@/lib/patient";
+import type { Summary, SummaryMedicine, VisitType } from "@/lib/types";
+
+const VISIT_TYPES: VisitType[] = ["new_specialist", "emergency", "follow_up"];
+
+function parseType(v: string | null): VisitType {
+  return VISIT_TYPES.includes(v as VisitType) ? (v as VisitType) : "new_specialist";
+}
+
+export default function VisitPage() {
+  // useSearchParams needs a Suspense boundary in this Next version.
+  return (
+    <Suspense fallback={null}>
+      <Visit />
+    </Suspense>
+  );
+}
+
+function Visit() {
+  const { t, lang } = useLang();
+  const router = useRouter();
+  const visit = parseType(useSearchParams().get("type"));
+  // Result of the latest request, tagged with what it was for; "loading" = the tag doesn't match the screen yet.
+  const key = `${visit}|${lang}`;
+  const [result, setResult] = useState<{ key: string; summary?: Summary; error?: boolean } | null>(null);
+  const loading = result?.key !== key;
+  const error = !loading && !!result?.error;
+  const [lastSummary, setLastSummary] = useState<Summary | null>(null); // keep showing the previous one while loading
+  const summary = (!loading && result?.summary) || lastSummary;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/summary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visit_type: visit, language: lang }),
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || "error" in data) throw new Error(data.error ?? "failed");
+        if (cancelled) return;
+        setResult({ key, summary: data as Summary });
+        setLastSummary(data as Summary);
+      })
+      .catch(() => !cancelled && setResult({ key, error: true }));
+    return () => {
+      cancelled = true;
+    };
+  }, [key, visit, lang]);
+
+  const choose = (v: VisitType) => router.replace(`/visit?type=${v}`, { scroll: false });
+
+  return (
+    <div>
+      <PageTitle sub={t.summary.chooseVisit}>{t.summary.title}</PageTitle>
+
+      <div role="group" aria-label={t.summary.chooseVisit} className="mb-5 grid grid-cols-3 gap-1 rounded-xl bg-background p-1 ring-1 ring-line">
+        {VISIT_TYPES.map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={visit === v}
+            onClick={() => choose(v)}
+            className={`min-h-11 rounded-lg px-2 text-sm font-medium transition-colors ${
+              visit === v ? "bg-surface text-primary shadow-sm ring-1 ring-line" : "text-muted hover:text-ink"
+            }`}
+          >
+            {t.visitTypes[v]}
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="rounded-xl bg-notice p-4 text-sm text-notice-ink">{t.summary.loadError}</p>}
+      {!error && !summary && <p className="text-sm text-muted">{t.common.loading}</p>}
+      {!error && summary && (
+        <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={loading}>
+          <SummaryBody s={summary} />
+          <ButtonLink href={`/share?type=${summary.visit_type}`} className="mt-6 w-full">
+            {t.summary.share}
+          </ButtonLink>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SummaryBody({ s }: { s: Summary }) {
+  const { t } = useLang();
+  const x = t.summary;
+  const emergency = s.visit_type === "emergency";
+  const thinners = s.medicines.filter((m) => m.high_attention);
+  // C16: in Emergency the second list excludes what is already under "Blood thinners and insulin on record".
+  const others = emergency ? s.medicines.filter((m) => !m.high_attention) : s.medicines;
+
+  const med = (m: SummaryMedicine, i: number) => (
+    <Cited
+      key={i}
+      source={m}
+      label={`${m.generic}${m.dose ? ` ${m.dose}` : ""}${m.frequency ? ` · ${m.frequency}` : ""}`}
+      sub={m.name.trim().toLowerCase() !== m.generic.trim().toLowerCase() ? m.name : undefined}
+      showLabel={x.source}
+    />
+  );
+
+  const gaps = s.gaps.length > 0 && (
+    <SectionCard title={x.gaps} key="gaps">
+      {s.gaps.map((g, i) => (
+        <div key={i} className="rounded-lg bg-primary-soft p-3">
+          <p className="text-sm">{g.message}</p>
+          <div className="mt-2 flex flex-col gap-1">
+            {g.kind === "dose_mismatch" && (
+              <>
+                <Cited source={g.prescribed} label={`${g.prescribed.generic} ${g.prescribed.dose}`} showLabel={x.source} />
+                <Cited source={g.later} label={`${g.later.name} ${g.later.dose}`} showLabel={x.source} />
+              </>
+            )}
+            {g.kind === "missing_follow_up_test" && <Cited source={g.follow_up} label={g.follow_up.text} showLabel={x.source} />}
+          </div>
+        </div>
+      ))}
+    </SectionCard>
+  );
+
+  const allergies = (
+    <SectionCard title={x.allergies} key="allergies">
+      {s.allergies.length === 0 ? (
+        <p className="text-sm text-muted">{x.noAllergyRecorded}</p>
+      ) : (
+        s.allergies.map((a, i) => <Cited key={i} source={a} label={a.name} showLabel={x.source} />)
+      )}
+    </SectionCard>
+  );
+
+  const thinnersBlock = emergency && thinners.length > 0 && (
+    <SectionCard title={x.bloodThinners} key="thinners">
+      {thinners.map(med)}
+    </SectionCard>
+  );
+
+  const medicines = others.length > 0 && (
+    <SectionCard title={emergency && thinners.length > 0 ? x.otherMedicines : x.medicines} key="medicines">
+      {others.map(med)}
+    </SectionCard>
+  );
+
+  const needsChecking = s.needs_checking.length > 0 && (
+    <SectionCard title={x.needsChecking} key="needs">
+      {s.needs_checking.map((m, i) => (
+        <Cited key={i} source={m} label={`${m.name}${m.dose ? ` ${m.dose}` : ""}`} sub={x.genericNotConfirmed} showLabel={x.source} />
+      ))}
+    </SectionCard>
+  );
+
+  const conditions = s.conditions.length > 0 && (
+    <SectionCard title={x.conditions} key="conditions">
+      {s.conditions.map((c, i) => <Cited key={i} source={c} label={c.name} showLabel={x.source} />)}
+    </SectionCard>
+  );
+
+  const discharge = s.last_discharge && (
+    <SectionCard title={x.lastDischarge} key="discharge">
+      <Cited source={s.last_discharge} label={`${s.last_discharge.provider}, ${fmtDate(s.last_discharge.record_date)}`} showLabel={x.source} />
+    </SectionCard>
+  );
+
+  const tests = s.key_tests.length > 0 && (
+    <SectionCard title={x.keyTests} key="tests">
+      {s.key_tests.map((k, i) => (
+        <Cited key={i} source={k} label={`${k.name}: ${k.value}${k.unit ? ` ${k.unit}` : ""}`} showLabel={x.source} />
+      ))}
+    </SectionCard>
+  );
+
+  const followUps = s.follow_ups.length > 0 && (
+    <SectionCard title={x.followUps} key="followups">
+      {s.follow_ups.map((f, i) => <Cited key={i} source={f} label={f.text} showLabel={x.source} />)}
+    </SectionCard>
+  );
+
+  const contact = (
+    <SectionCard title={x.emergencyContact} key="contact">
+      <p className="text-sm">
+        {PATIENT.emergency_contact.name} · {PATIENT.emergency_contact.phone}
+      </p>
+    </SectionCard>
+  );
+
+  // Emergency: allergies → blood thinners and insulin → other medicines → conditions → last discharge → key tests → contact.
+  const sections = emergency
+    ? [allergies, thinnersBlock, medicines, needsChecking, conditions, discharge, tests, contact, gaps]
+    : [gaps, medicines, needsChecking, conditions, allergies, tests, followUps];
+
+  return (
+    <div className="flex flex-col gap-5">
+      {sections}
+
+      {s.not_yet_checked.length > 0 && (
+        <div className="rounded-xl bg-notice p-4 text-sm text-notice-ink">
+          <div className="mb-1 flex items-center gap-2">
+            <Badge tone="unchecked">{x.notYetChecked}</Badge>
+          </div>
+          {s.not_yet_checked.map((n) => `${n.provider} (${fmtDate(n.record_date)})`).join("; ")}. {x.notYetCheckedHint}
+        </div>
+      )}
+
+      <p className="border-t border-line pt-4 text-sm text-muted">{t.common.footer}</p>
+    </div>
+  );
+}

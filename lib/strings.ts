@@ -65,11 +65,13 @@ export const en = {
     source: "Source",
     share: "Share with doctor",
     thingsToCheck: (n: number) => (n === 1 ? "1 thing to check" : `${n} things to check`),
-    otherMedicines: "Other current medicines",
     conditionsAllergies: "Conditions & allergies",
     testsFollowUps: "Tests & follow-ups",
     emergencySummary: "Emergency summary",
     changeVisit: "Change visit type",
+    otherMedicines: "Other current medicines",
+    genericNotConfirmed: "Generic name not confirmed",
+    loadError: "Could not load the summary. Please try again.",
   },
 
   share: {
@@ -78,7 +80,13 @@ export const en = {
     scan: "Doctor: scan this QR code",
     copy: "Copy link",
     copied: "Copied",
+    consentTitle: "Share with a doctor?",
+    consentBody: "You're sharing Ramesh's {visit} summary: medicines, conditions, allergies and tests. The link works for 24 hours. Original photos are not shared.",
+    consentShare: "Share",
+    consentCancel: "Not now",
+    creating: "Creating the link…",
     openAsDoctor: "Open as the doctor",
+    error: "Could not create the link. Please try again.",
   },
 
   chat: {
@@ -203,11 +211,13 @@ export const ta: Strings = {
     source: "மூலம்",
     share: "மருத்துவருடன் பகிர",
     thingsToCheck: (n: number) => `சரிபார்க்க ${n} விஷயங்கள்`,
-    otherMedicines: "மற்ற தற்போதைய மருந்துகள்",
     conditionsAllergies: "நோய் நிலைகள் & ஒவ்வாமைகள்",
     testsFollowUps: "பரிசோதனைகள் & தொடர் சிகிச்சை",
     emergencySummary: "அவசர சுருக்கம்",
     changeVisit: "சந்திப்பு வகையை மாற்று",
+    otherMedicines: "மற்ற தற்போதைய மருந்துகள்",
+    genericNotConfirmed: "பொது மருந்துப் பெயர் உறுதி செய்யப்படவில்லை",
+    loadError: "சுருக்கத்தை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
   },
 
   share: {
@@ -216,7 +226,13 @@ export const ta: Strings = {
     scan: "மருத்துவர்: இந்த QR ஐ ஸ்கேன் செய்யவும்",
     copy: "இணைப்பை நகலெடு",
     copied: "நகலெடுக்கப்பட்டது",
-    openAsDoctor: "மருத்துவராகத் திற",
+    consentTitle: "மருத்துவருடன் பகிரவா?",
+    consentBody: "ரமேஷின் {visit} சுருக்கத்தைப் பகிர்கிறீர்கள்: மருந்துகள், நோய்கள், ஒவ்வாமைகள், பரிசோதனைகள். இந்த இணைப்பு 24 மணி நேரம் மட்டுமே செயல்படும். அசல் புகைப்படங்கள் பகிரப்படாது.",
+    consentShare: "பகிர்",
+    consentCancel: "இப்போது வேண்டாம்",
+    creating: "இணைப்பு உருவாக்கப்படுகிறது…",
+    openAsDoctor: "மருத்துவராகத் திறக்கவும்",
+    error: "இணைப்பை உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
   },
 
   chat: {
