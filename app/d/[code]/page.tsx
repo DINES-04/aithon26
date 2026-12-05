@@ -150,16 +150,20 @@ function SummaryView({ share }: { share: NonNullable<SharedSnapshot> }) {
     </SectionCard>
   );
 
-  const thinnersBlock = thinners.length > 0 && (
+  // Emergency: blood thinners/insulin get their own section, so "Other current medicines"
+  // leaves them out and nothing is listed twice (C16).
+  const showThinners = emergency && thinners.length > 0;
+  const thinnersBlock = showThinners && (
     <SectionCard title="Blood thinners and insulin on record" key="thinners">
       {thinners.map((m, i) => <MedicineRow key={i} m={m} />)}
     </SectionCard>
   );
 
-  const medicines = (
-    <SectionCard title="Medicines" key="medicines">
-      {s.medicines.length === 0 && <p className="text-sm text-muted">None on record.</p>}
-      {s.medicines.map((m, i) => <MedicineRow key={i} m={m} />)}
+  const rest = showThinners ? s.medicines.filter((m) => !m.high_attention) : s.medicines;
+  const medicines = (showThinners && rest.length === 0) ? false : (
+    <SectionCard title={showThinners ? "Other current medicines" : "Medicines"} key="medicines">
+      {rest.length === 0 && <p className="text-sm text-muted">None on record.</p>}
+      {rest.map((m, i) => <MedicineRow key={i} m={m} />)}
     </SectionCard>
   );
 

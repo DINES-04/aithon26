@@ -108,3 +108,25 @@
 .mk-banner { background: var(--stamp); color: #fff; text-align: center; font-weight: 600; font-size: 13px; padding: 8px 12px; }
 .mk-toast { position: absolute; left: 16px; right: 16px; bottom: 72px; background: var(--ink); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; }
 .mk-qr { width: 200px; height: 200px; margin: 0 auto; display: block; }
+
+/* C14: one-tap home */
+.mk-emergency { width: 100%; text-align: left; border: 0; border-radius: 18px; background: var(--blue); color: #fff !important; padding: 20px 18px; min-height: 96px; box-shadow: 0 10px 24px -14px var(--blue); }
+.mk-emergency b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+.mk-emergency span { display: block; font-size: 14px; line-height: 1.45; opacity: .92; margin-top: 4px; }
+.mk-tile { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 14px; min-height: 64px; }
+.mk-tile b { display: block; font-weight: 600; }
+.mk-tile span { font-size: 13px; color: var(--mute); }
+.mk-tiles { display: grid; gap: 10px; }
+
+/* C15: calmer caregiver summary (collapsible groups, one "things to check" chip) */
+.mk-fold { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mk-fold > summary { list-style: none; cursor: pointer; padding: 14px; min-height: 48px; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+.mk-fold > summary::-webkit-details-marker { display: none; }
+.mk-fold > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--mute); border-bottom: 2px solid var(--mute); transform: rotate(45deg); transition: transform .15s; margin-right: 4px; }
+.mk-fold[open] > summary::after { transform: rotate(-135deg); }
+.mk-fold .mk-sec { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+.mk-fold--gap { background: var(--blue-soft); border-color: #bfcdf2; }
+.mk-fold--gap > summary { color: #1d3a8c; }
+.mk-fold--gap .mk-sec { background: none; }
+.mk-link { background: none; border: 0; color: var(--blue); font-size: 14px; font-weight: 500; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
+.mk-note { width: 100%; min-height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; font: inherit; color: var(--ink); }

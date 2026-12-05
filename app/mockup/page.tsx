@@ -11,17 +11,18 @@ import { CAREGIVER, PATIENT } from "@/lib/patient";
 import { NOT_IN_RECORDS_REPLY, NO_ADVICE_REPLY } from "@/lib/prompts";
 import type { Source, Summary, SummaryMedicine, VisitType } from "@/lib/types";
 
-type Screen = "home" | "records" | "add" | "visit" | "share" | "chat" | "doctor";
+type Screen = "home" | "records" | "add" | "visit" | "consent" | "share" | "chat" | "doctor";
 type Added = "none" | "unchecked" | "confirmed";
 
 const RAIL: { id: Screen; label: string }[] = [
-  { id: "home", label: "1. Landing" },
+  { id: "home", label: "1. Home (one-tap Emergency)" },
   { id: "records", label: "2. Records" },
   { id: "add", label: "3. Add a record (photo → review)" },
   { id: "visit", label: "4. Visit summary" },
-  { id: "share", label: "5. Share with doctor" },
-  { id: "doctor", label: "6. Doctor view (English)" },
-  { id: "chat", label: "7. Ask your records" },
+  { id: "consent", label: "5. Consent before sharing" },
+  { id: "share", label: "6. QR and link" },
+  { id: "doctor", label: "7. Doctor view (English)" },
+  { id: "chat", label: "8. Ask your records" },
 ];
 
 export default function Mockup() {
@@ -31,6 +32,8 @@ export default function Mockup() {
   const [generic, setGeneric] = useState("");
   const [visit, setVisit] = useState<VisitType>("new_specialist");
   const [toast, setToast] = useState("");
+  const [note, setNote] = useState("");
+  const [emergencyMode, setEmergencyMode] = useState(false);
 
   useEffect(() => {
     if (!toast) return;
@@ -39,7 +42,7 @@ export default function Mockup() {
   }, [toast]);
 
   const summary = derive(added, generic, visit);
-  const tab = screen === "add" ? "records" : screen === "share" ? "visit" : screen;
+  const tab = screen === "add" ? "records" : screen === "consent" || screen === "share" ? "visit" : screen;
   const go = (s: Screen) => setScreen(s);
 
   return (
@@ -53,7 +56,7 @@ export default function Mockup() {
           </button>
         ))}
         <p style={{ marginTop: 20 }}>
-          <button className="mk-btn mk-btn--ghost" onClick={() => { setAdded("none"); setGeneric(""); setVisit("new_specialist"); go("home"); }}>
+          <button className="mk-btn mk-btn--ghost" onClick={() => { setAdded("none"); setGeneric(""); setNote(""); setEmergencyMode(false); setVisit("new_specialist"); go("home"); }}>
             Reset demo
           </button>
         </p>
@@ -77,21 +80,40 @@ export default function Mockup() {
         )}
 
         <div className="mk-scroll">
-          {screen === "home" && <Home onStart={() => go("records")} />}
-          {screen === "records" && <Records added={added} onAdd={() => go("add")} />}
+          {screen === "home" && (
+            <Home
+              onEmergency={() => { setVisit("emergency"); setEmergencyMode(true); go("visit"); }}
+              onPrepare={() => { setEmergencyMode(false); setVisit("new_specialist"); go("visit"); }}
+              onAdd={() => go("add")}
+              onAsk={() => go("chat")}
+            />
+          )}
+          {screen === "records" && <Records added={added} note={note} onAdd={() => go("add")} />}
           {screen === "add" && (
             <AddRecord
               onRead={() => setAdded("unchecked")}
               generic={generic}
               setGeneric={setGeneric}
+              note={note}
+              setNote={setNote}
               onConfirm={() => {
                 setAdded("confirmed");
-                setToast("Saved. This record is now used in summaries.");
+                setToast(t.add.saved);
                 go("records");
               }}
             />
           )}
-          {screen === "visit" && <Visit summary={summary} visit={visit} setVisit={setVisit} onShare={() => go("share")} />}
+          {screen === "visit" && (
+            <Visit
+              summary={summary}
+              visit={visit}
+              setVisit={setVisit}
+              emergencyMode={emergencyMode}
+              onChangeVisit={() => setEmergencyMode(false)}
+              onShare={() => go("consent")}
+            />
+          )}
+          {screen === "consent" && <Consent visit={visit} onShare={() => go("share")} onCancel={() => go("visit")} />}
           {screen === "share" && <Share visit={visit} onDoctor={() => go("doctor")} onBack={() => go("visit")} />}
           {screen === "doctor" && <Doctor summary={summary} onBack={() => go("share")} />}
           {screen === "chat" && <Chat added={added} />}
@@ -196,42 +218,45 @@ function Sec({ title, children, first }: { title: string; children: React.ReactN
 
 /* ---------------- screens ---------------- */
 
-function Home({ onStart }: { onStart: () => void }) {
+function Home({ onEmergency, onPrepare, onAdd, onAsk }: { onEmergency: () => void; onPrepare: () => void; onAdd: () => void; onAsk: () => void }) {
   const { t } = useLang();
   const l = t.landing;
+  const h = t.home;
   return (
     <div className="mk-stack">
-      <h2 style={{ fontSize: 24, marginTop: 8 }}>{l.hook}</h2>
-      <p className="sub">{l.sub}</p>
-      <div className="mk-card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <h3 style={{ fontSize: 20 }}>{PATIENT.name}</h3>
-          <span className="small">{l.caregiver}: {CAREGIVER.name}</span>
-        </div>
-        <p className="small" style={{ margin: "8px 0 14px" }}>
-          {l.age} {PATIENT.age} · {l.bloodGroup} {PATIENT.blood_group}
-          <br />
-          {l.emergencyContact}: {PATIENT.emergency_contact.name} {PATIENT.emergency_contact.phone}
-        </p>
-        <button className="mk-btn" onClick={onStart}>{l.start}</button>
+      <div style={{ marginTop: 4 }}>
+        <p className="small" style={{ margin: 0 }}>{l.caregiver}: {CAREGIVER.name}</p>
+        <h2 style={{ fontSize: 26 }}>{PATIENT.name}, {PATIENT.age}</h2>
+        <p className="small" style={{ margin: "2px 0 0" }}>{l.bloodGroup} {PATIENT.blood_group} · {l.emergencyContact}: {PATIENT.emergency_contact.phone}</p>
       </div>
+      <button className="mk-emergency" onClick={onEmergency}>
+        <b>{h.emergency}</b>
+        <span>{h.emergencySub}</span>
+      </button>
+      <div className="mk-tiles">
+        <button className="mk-tile" onClick={onPrepare}><b>{h.prepare}</b><span>{h.prepareSub}</span></button>
+        <button className="mk-tile" onClick={onAdd}><b>{h.addRecord}</b></button>
+        <button className="mk-tile" onClick={onAsk}><b>{h.ask}</b></button>
+      </div>
+      <p className="small" style={{ marginTop: 4 }}>{l.hook}</p>
       <div className="mk-notice">{l.demoNotice}</div>
     </div>
   );
 }
 
-function Records({ added, onAdd }: { added: Added; onAdd: () => void }) {
+function Records({ added, note, onAdd }: { added: Added; note: string; onAdd: () => void }) {
   const { t } = useLang();
   const list = MOCK_RECORDS.slice(0, 5).concat(added !== "none" ? [MOCK_RECORDS[5]] : []).reverse();
   return (
     <div className="mk-stack">
       <div>
         <h2>{t.records.title}</h2>
-        <p className="sub">{list.length} · {new Set(list.map((r) => r.provider)).size} providers</p>
+        <p className="sub">{t.records.count(list.length, new Set(list.map((r) => r.provider)).size)}</p>
       </div>
       <button className="mk-btn" onClick={onAdd}>{t.records.add}</button>
       {list.map((r) => {
-        const ok = r.status === "confirmed" || r.id === MOCK_RECORDS[5].id && added === "confirmed";
+        const isNew = r.id === MOCK_RECORDS[5].id;
+        const ok = r.status === "confirmed" || (isNew && added === "confirmed");
         return (
           <div className="mk-card" key={r.id} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
             <Stamp s={r} />
@@ -239,6 +264,7 @@ function Records({ added, onAdd }: { added: Added; onAdd: () => void }) {
               <h3>{label(r.type)}</h3>
               <p className="small" style={{ margin: "2px 0 8px" }}>{r.provider}</p>
               <span className={`mk-badge ${ok ? "mk-badge--ok" : "mk-badge--wait"}`}>{ok ? t.records.confirmed : t.records.aiRead}</span>
+              {isNew && note.trim() && <p className="small" style={{ margin: "8px 0 0" }}>{t.records.addedBy(CAREGIVER.name.split(" ")[0])}: {note.trim()}</p>}
             </div>
           </div>
         );
@@ -247,8 +273,9 @@ function Records({ added, onAdd }: { added: Added; onAdd: () => void }) {
   );
 }
 
-function AddRecord({ onRead, onConfirm, generic, setGeneric }: { onRead: () => void; onConfirm: () => void; generic: string; setGeneric: (v: string) => void }) {
+function AddRecord({ onRead, onConfirm, generic, setGeneric, note, setNote }: { onRead: () => void; onConfirm: () => void; generic: string; setGeneric: (v: string) => void; note: string; setNote: (v: string) => void }) {
   const { t } = useLang();
+  const a = t.add;
   const [step, setStep] = useState<"pick" | "reading" | "review">("pick");
   useEffect(() => {
     if (step !== "reading") return;
@@ -259,12 +286,17 @@ function AddRecord({ onRead, onConfirm, generic, setGeneric }: { onRead: () => v
   if (step === "pick")
     return (
       <div className="mk-stack">
-        <h2>{t.records.add}</h2>
-        <p className="sub">Photograph a prescription, lab report or bill. English or Tamil.</p>
+        <h2>{a.pickTitle}</h2>
+        <div className="mk-notice">{t.records.aiNotice}</div>
+        <label className="mk-field" style={{ margin: 0 }}>
+          <span>{t.records.noteLabel}</span>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.records.notePlaceholder} />
+          <span className="small" style={{ marginTop: 4 }}>{t.records.noteHelp}</span>
+        </label>
         <button className="mk-drop" onClick={() => setStep("reading")}>
           <span>
-            <b style={{ display: "block", fontSize: 17 }}>Take or choose a photo</b>
-            <span className="small">Demo: Tamil clinic prescription, Peelamedu</span>
+            <b style={{ display: "block", fontSize: 17 }}>{a.takePhoto}</b>
+            <span className="small">{a.demoHint}</span>
           </span>
         </button>
       </div>
@@ -274,8 +306,8 @@ function AddRecord({ onRead, onConfirm, generic, setGeneric }: { onRead: () => v
     return (
       <div style={{ textAlign: "center", paddingTop: 80 }}>
         <div className="mk-pulse" />
-        <h3>Reading the document…</h3>
-        <p className="sub">Nothing is saved until you check it.</p>
+        <h3>{a.reading}</h3>
+        <p className="sub">{a.readingSub}</p>
       </div>
     );
 
@@ -283,24 +315,24 @@ function AddRecord({ onRead, onConfirm, generic, setGeneric }: { onRead: () => v
   return (
     <div className="mk-stack">
       <div>
-        <h2>Check what we read</h2>
-        <p className="sub">Fix anything wrong, then confirm. Only confirmed records are used.</p>
+        <h2>{a.reviewTitle}</h2>
+        <p className="sub">{a.reviewSub}</p>
       </div>
       <div className="mk-card">
-        <label className="mk-field"><span>Provider</span><input defaultValue={r.provider} /></label>
-        <label className="mk-field"><span>Date</span><input defaultValue={r.record_date ?? ""} /></label>
-        <label className="mk-field"><span>Type</span><select defaultValue={r.type}><option value="prescription">Prescription</option><option>Lab report</option><option>Discharge summary</option><option>Pharmacy bill</option></select></label>
+        <label className="mk-field"><span>{a.provider}</span><input defaultValue={r.provider} /></label>
+        <label className="mk-field"><span>{a.date}</span><input defaultValue={r.record_date ?? ""} /></label>
+        <label className="mk-field"><span>{a.type}</span><select defaultValue={r.type}><option value="prescription">Prescription</option><option>Lab report</option><option>Discharge summary</option><option>Pharmacy bill</option></select></label>
       </div>
-      <Sec title="Medicines">
+      <Sec title={a.medicines}>
         <div style={{ padding: "0 14px 14px" }}>
           <b>Ascoril <span className="mk-mono">10 ml · 1-1-1</span></b>
           <label className="mk-field" style={{ marginTop: 8 }}>
-            <span>Generic name (needs checking)</span>
-            <input className={generic.trim() ? "" : "need"} value={generic} onChange={(e) => setGeneric(e.target.value)} placeholder="e.g. Ambroxol + Levosalbutamol" />
+            <span>{a.genericLabel}</span>
+            <input className={generic.trim() ? "" : "need"} value={generic} onChange={(e) => setGeneric(e.target.value)} placeholder={a.genericPlaceholder} />
           </label>
         </div>
       </Sec>
-      <Sec title="Allergies">
+      <Sec title={a.allergies}>
         <Fact title="Penicillin (rash)" src={{ record_id: r.id, provider: r.provider, record_date: r.record_date, source_text: "பென்சிலின் ஒவ்வாமை (Penicillin allergy — rash)" }} />
       </Sec>
       <button className="mk-btn" onClick={onConfirm}>{t.common.confirm}</button>
@@ -308,55 +340,78 @@ function AddRecord({ onRead, onConfirm, generic, setGeneric }: { onRead: () => v
   );
 }
 
+/**
+ * The summary. Three modes:
+ *  - doctor / emergency: fully expanded, spec order (C16: "Other current medicines" skips blood thinners)
+ *  - calm (caregiver, new specialist / follow-up): C15, one "things to check" chip, folded groups
+ */
 function SummaryBody({ s, lang, doctor }: { s: Summary; lang: "en" | "ta"; doctor?: boolean }) {
   const x = languages[lang].summary;
   const emergency = s.visit_type === "emergency";
+  const calm = !doctor && !emergency;
   const thinners = s.medicines.filter((m) => m.high_attention);
+  const others = s.medicines.filter((m) => !m.high_attention);
   const medRow = (m: SummaryMedicine, i: number) => (
     <Fact key={i} title={m.generic} mono={`${m.dose} · ${m.frequency}`} sub={m.name.toLowerCase() !== m.generic.toLowerCase() ? `As written: ${m.name}` : undefined} src={m} />
   );
-  const gaps = s.gaps.length > 0 && (
-    <Sec title={x.gaps} key="gaps">
-      {s.gaps.map((g, i) => (
-        <div className="mk-gap" key={i}>
-          {g.message}
-          {g.kind === "dose_mismatch" && (
-            <div className="mk-sec">
-              <Fact title={g.prescribed.generic} mono={g.prescribed.dose} src={g.prescribed} />
-              <Fact title={g.later.name} mono={g.later.dose} src={g.later} />
-            </div>
-          )}
-          {g.kind === "missing_follow_up_test" && <div className="mk-sec"><Fact title={g.follow_up.text} src={g.follow_up} /></div>}
+  const gapList = s.gaps.map((g, i) => (
+    <div className="mk-gap" key={i}>
+      {g.message}
+      {g.kind === "dose_mismatch" && (
+        <div className="mk-sec">
+          <Fact title={g.prescribed.generic} mono={g.prescribed.dose} src={g.prescribed} />
+          <Fact title={g.later.name} mono={g.later.dose} src={g.later} />
         </div>
-      ))}
+      )}
+      {g.kind === "missing_follow_up_test" && <div className="mk-sec"><Fact title={g.follow_up.text} src={g.follow_up} /></div>}
+    </div>
+  ));
+  const gaps =
+    s.gaps.length > 0 &&
+    (calm ? (
+      <details className="mk-fold mk-fold--gap" key="gaps">
+        <summary>{x.thingsToCheck(s.gaps.length)}</summary>
+        <div style={{ paddingTop: 4 }}>{gapList}</div>
+      </details>
+    ) : (
+      <Sec title={x.gaps} key="gaps">{gapList}</Sec>
+    ));
+  const allergyFacts = s.allergies.length ? s.allergies.map((a, i) => <Fact key={i} title={a.name} src={a} />) : <p className="small" style={{ padding: "0 14px 14px", margin: 0 }}>{x.noAllergyRecorded}</p>;
+  const allergies = <Sec title={x.allergies} key="al" first={emergency}>{allergyFacts}</Sec>;
+  const conditions = <Sec title={x.conditions} key="co">{s.conditions.map((c, i) => <Fact key={i} title={c.name} src={c} />)}</Sec>;
+  const tests = <Sec title={x.keyTests} key="te">{s.key_tests.map((k, i) => <Fact key={i} title={k.name} mono={`${k.value} ${k.unit}`} src={k} />)}</Sec>;
+  const follow = <Sec title={x.followUps} key="fu">{s.follow_ups.map((f, i) => <Fact key={i} title={f.text} src={f} />)}</Sec>;
+  const needs = s.needs_checking.length > 0 && (
+    <Sec title={x.needsChecking} key="nc">
+      {s.needs_checking.map((m, i) => <Fact key={i} title={m.name} mono={m.dose} sub="Generic name not confirmed" src={m} />)}
     </Sec>
   );
-  const allergies = (
-    <Sec title={x.allergies} key="al" first={emergency}>
-      {s.allergies.length ? s.allergies.map((a, i) => <Fact key={i} title={a.name} src={a} />) : <p className="small" style={{ padding: "0 14px 14px", margin: 0 }}>{x.noAllergyRecorded}</p>}
+  const discharge = s.last_discharge && <Sec title={x.lastDischarge} key="di"><Fact title="Discharge summary" src={s.last_discharge} /></Sec>;
+  const contact = (
+    <Sec title={x.emergencyContact} key="ec">
+      <p style={{ padding: "0 14px 14px", margin: 0 }}>{PATIENT.emergency_contact.name} <span className="mk-mono">{PATIENT.emergency_contact.phone}</span></p>
     </Sec>
   );
-  const blocks = {
-    thinners: thinners.length > 0 && <Sec title={x.bloodThinners} key="th">{thinners.map(medRow)}</Sec>,
-    meds: <Sec title={x.medicines} key="me">{s.medicines.map(medRow)}</Sec>,
-    needs: s.needs_checking.length > 0 && (
-      <Sec title={x.needsChecking} key="nc">
-        {s.needs_checking.map((m, i) => <Fact key={i} title={m.name} mono={m.dose} sub="Generic name not confirmed" src={m} />)}
-      </Sec>
-    ),
-    cond: <Sec title={x.conditions} key="co">{s.conditions.map((c, i) => <Fact key={i} title={c.name} src={c} />)}</Sec>,
-    discharge: s.last_discharge && <Sec title={x.lastDischarge} key="di"><Fact title="Discharge summary" src={s.last_discharge} /></Sec>,
-    tests: <Sec title={x.keyTests} key="te">{s.key_tests.map((k, i) => <Fact key={i} title={k.name} mono={`${k.value} ${k.unit}`} src={k} />)}</Sec>,
-    follow: <Sec title={x.followUps} key="fu">{s.follow_ups.map((f, i) => <Fact key={i} title={f.text} src={f} />)}</Sec>,
-    contact: (
-      <Sec title={x.emergencyContact} key="ec">
-        <p style={{ padding: "0 14px 14px", margin: 0 }}>{PATIENT.emergency_contact.name} <span className="mk-mono">{PATIENT.emergency_contact.phone}</span></p>
-      </Sec>
-    ),
-  };
-  const order = emergency
-    ? [allergies, blocks.thinners, blocks.meds, blocks.needs, blocks.cond, blocks.discharge, blocks.tests, blocks.contact, gaps]
-    : [gaps, blocks.meds, blocks.needs, blocks.cond, allergies, blocks.tests, blocks.follow];
+
+  let order: React.ReactNode[];
+  if (emergency) {
+    order = [
+      allergies,
+      thinners.length > 0 && <Sec title={x.bloodThinners} key="th">{thinners.map(medRow)}</Sec>,
+      others.length > 0 && <Sec title={thinners.length > 0 ? x.otherMedicines : x.medicines} key="me">{others.map(medRow)}</Sec>,
+      needs, conditions, discharge, tests, contact, gaps,
+    ];
+  } else if (calm) {
+    order = [
+      gaps,
+      <Sec title={x.medicines} key="me">{s.medicines.map(medRow)}</Sec>,
+      needs,
+      <details className="mk-fold" key="ca"><summary>{x.conditionsAllergies}</summary>{conditions}{allergies}</details>,
+      <details className="mk-fold" key="tf"><summary>{x.testsFollowUps}</summary>{tests}{follow}</details>,
+    ];
+  } else {
+    order = [gaps, <Sec title={x.medicines} key="me">{s.medicines.map(medRow)}</Sec>, needs, conditions, allergies, tests, follow];
+  }
   return (
     <div className="mk-stack">
       {order}
@@ -370,19 +425,38 @@ function SummaryBody({ s, lang, doctor }: { s: Summary; lang: "en" | "ta"; docto
   );
 }
 
-function Visit({ summary, visit, setVisit, onShare }: { summary: Summary; visit: VisitType; setVisit: (v: VisitType) => void; onShare: () => void }) {
+function Visit({ summary, visit, setVisit, emergencyMode, onChangeVisit, onShare }: { summary: Summary; visit: VisitType; setVisit: (v: VisitType) => void; emergencyMode: boolean; onChangeVisit: () => void; onShare: () => void }) {
   const { t, lang } = useLang();
   return (
     <div>
-      <h2>{t.summary.title}</h2>
-      <p className="sub">{t.summary.chooseVisit}</p>
-      <div className="mk-seg" role="group" aria-label={t.summary.chooseVisit}>
-        {(["new_specialist", "emergency", "follow_up"] as const).map((v) => (
-          <button key={v} aria-pressed={visit === v} onClick={() => setVisit(v)}>{t.visitTypes[v]}</button>
-        ))}
-      </div>
+      <h2>{emergencyMode ? t.summary.emergencySummary : t.summary.title}</h2>
+      {emergencyMode ? (
+        <button className="mk-link" onClick={onChangeVisit}>{t.summary.changeVisit}</button>
+      ) : (
+        <>
+          <p className="sub">{t.summary.chooseVisit}</p>
+          <div className="mk-seg" role="group" aria-label={t.summary.chooseVisit}>
+            {(["new_specialist", "emergency", "follow_up"] as const).map((v) => (
+              <button key={v} aria-pressed={visit === v} onClick={() => setVisit(v)}>{t.visitTypes[v]}</button>
+            ))}
+          </div>
+        </>
+      )}
       <SummaryBody s={summary} lang={lang} />
       <button className="mk-btn" style={{ marginTop: 16 }} onClick={onShare}>{t.summary.share}</button>
+    </div>
+  );
+}
+
+/** C1/C2: consent before any share is created. */
+function Consent({ visit, onShare, onCancel }: { visit: VisitType; onShare: () => void; onCancel: () => void }) {
+  const { t } = useLang();
+  return (
+    <div className="mk-stack" style={{ paddingTop: 24 }}>
+      <h2>{t.consent.title}</h2>
+      <p style={{ fontSize: 16, lineHeight: 1.55, margin: 0 }}>{t.consent.body(t.visitTypes[visit])}</p>
+      <button className="mk-btn" onClick={onShare}>{t.consent.share}</button>
+      <button className="mk-btn mk-btn--ghost" onClick={onCancel}>{t.consent.cancel}</button>
     </div>
   );
 }
@@ -401,7 +475,7 @@ function Share({ visit, onDoctor, onBack }: { visit: VisitType; onDoctor: () => 
         <p className="mk-mono small" style={{ wordBreak: "break-all" }}>aithon26.vercel.app/d/k7Qm2xPa</p>
       </div>
       <button className="mk-btn mk-btn--ghost">{t.share.copy}</button>
-      <button className="mk-btn" onClick={onDoctor}>Open as the doctor</button>
+      <button className="mk-btn" onClick={onDoctor}>{t.share.openAsDoctor}</button>
       <button className="mk-btn mk-btn--ghost" onClick={onBack}>{t.common.back}</button>
     </div>
   );

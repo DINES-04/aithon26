@@ -64,6 +64,12 @@ export const en = {
     noAllergyRecorded: "No allergy recorded in any checked record.",
     source: "Source",
     share: "Share with doctor",
+    thingsToCheck: (n: number) => (n === 1 ? "1 thing to check" : `${n} things to check`),
+    otherMedicines: "Other current medicines",
+    conditionsAllergies: "Conditions & allergies",
+    testsFollowUps: "Tests & follow-ups",
+    emergencySummary: "Emergency summary",
+    changeVisit: "Change visit type",
   },
 
   share: {
@@ -72,6 +78,7 @@ export const en = {
     scan: "Doctor: scan this QR code",
     copy: "Copy link",
     copied: "Copied",
+    openAsDoctor: "Open as the doctor",
   },
 
   chat: {
@@ -88,6 +95,49 @@ export const en = {
     add: "Add record",
     confirmed: "Confirmed",
     aiRead: "Not yet checked",
+    count: (n: number, p: number) => `${n} records · ${p} providers`,
+    aiNotice:
+      "Records you add are read by AI to pull out medicines, tests and allergies. You check everything before it's used.",
+    noteLabel: "Note (optional)",
+    notePlaceholder: "e.g. Neurology follow-up, Dr. Ranganathan",
+    noteHelp: "Helps fill in provider, type and date. The document always wins.",
+    addedBy: (name: string) => `Added by ${name}`,
+  },
+
+  home: {
+    emergency: "Emergency",
+    emergencySub: "Allergies and medicines first. Share with the doctor in one tap.",
+    prepare: "Prepare for a visit",
+    prepareSub: "New specialist or follow-up",
+    addRecord: "Add record",
+    ask: "Ask your records",
+  },
+
+  add: {
+    pickTitle: "Add a record",
+    pickSub: "Photograph a prescription, lab report or bill. English or Tamil.",
+    takePhoto: "Take or choose a photo",
+    demoHint: "Demo: Tamil clinic prescription, Peelamedu",
+    reading: "Reading the document…",
+    readingSub: "Nothing is saved until you check it.",
+    reviewTitle: "Check what we read",
+    reviewSub: "Fix anything wrong, then confirm. Only confirmed records are used.",
+    provider: "Provider",
+    date: "Date",
+    type: "Type",
+    medicines: "Medicines",
+    genericLabel: "Generic name (needs checking)",
+    genericPlaceholder: "Type the generic name",
+    allergies: "Allergies",
+    saved: "Saved. This record is now used in summaries.",
+  },
+
+  consent: {
+    title: "Share with a doctor?",
+    body: (visit: string) =>
+      `You're sharing Ramesh's ${visit} summary: medicines, conditions, allergies and tests. The link works for 24 hours. Original photos are not shared.`,
+    share: "Share",
+    cancel: "Not now",
   },
 };
 
@@ -152,6 +202,12 @@ export const ta: Strings = {
     noAllergyRecorded: "சரிபார்க்கப்பட்ட எந்த ஆவணத்திலும் ஒவ்வாமை பதிவாகவில்லை.",
     source: "மூலம்",
     share: "மருத்துவருடன் பகிர",
+    thingsToCheck: (n: number) => `சரிபார்க்க ${n} விஷயங்கள்`,
+    otherMedicines: "மற்ற தற்போதைய மருந்துகள்",
+    conditionsAllergies: "நோய் நிலைகள் & ஒவ்வாமைகள்",
+    testsFollowUps: "பரிசோதனைகள் & தொடர் சிகிச்சை",
+    emergencySummary: "அவசர சுருக்கம்",
+    changeVisit: "சந்திப்பு வகையை மாற்று",
   },
 
   share: {
@@ -160,6 +216,7 @@ export const ta: Strings = {
     scan: "மருத்துவர்: இந்த QR ஐ ஸ்கேன் செய்யவும்",
     copy: "இணைப்பை நகலெடு",
     copied: "நகலெடுக்கப்பட்டது",
+    openAsDoctor: "மருத்துவராகத் திற",
   },
 
   chat: {
@@ -176,6 +233,49 @@ export const ta: Strings = {
     add: "ஆவணம் சேர்",
     confirmed: "உறுதி செய்யப்பட்டது",
     aiRead: "இன்னும் சரிபார்க்கப்படவில்லை",
+    count: (n: number, p: number) => `${n} ஆவணங்கள் · ${p} மருத்துவ வழங்குநர்கள்`,
+    aiNotice:
+      "நீங்கள் சேர்க்கும் ஆவணங்களை AI படித்து மருந்துகள், பரிசோதனைகள், ஒவ்வாமைகளை எடுக்கும். பயன்படுத்தும் முன் எல்லாவற்றையும் நீங்கள் சரிபார்ப்பீர்கள்.",
+    noteLabel: "குறிப்பு (விருப்பம்)",
+    notePlaceholder: "எ.கா. நரம்பியல் தொடர் சிகிச்சை, டாக்டர் ரங்கநாதன்",
+    noteHelp: "மருத்துவமனை, வகை, தேதியை நிரப்ப உதவும். ஆவணத்தில் உள்ளதே இறுதி.",
+    addedBy: (name: string) => `${name} சேர்த்தது`,
+  },
+
+  home: {
+    emergency: "அவசரம்",
+    emergencySub: "முதலில் ஒவ்வாமை மற்றும் மருந்துகள். ஒரே தொடுதலில் மருத்துவருடன் பகிருங்கள்.",
+    prepare: "மருத்துவ சந்திப்புக்குத் தயாராக",
+    prepareSub: "புதிய சிறப்பு மருத்துவர் அல்லது தொடர் சிகிச்சை",
+    addRecord: "ஆவணம் சேர்",
+    ask: "ஆவணங்களைக் கேளுங்கள்",
+  },
+
+  add: {
+    pickTitle: "ஆவணம் சேர்க்கவும்",
+    pickSub: "மருந்துச் சீட்டு, ஆய்வக அறிக்கை அல்லது பில்லைப் படம் எடுங்கள். ஆங்கிலம் அல்லது தமிழ்.",
+    takePhoto: "படம் எடுக்க அல்லது தேர்ந்தெடுக்க",
+    demoHint: "டெமோ: பீளமேடு கிளினிக் தமிழ் மருந்துச் சீட்டு",
+    reading: "ஆவணத்தைப் படிக்கிறது…",
+    readingSub: "நீங்கள் சரிபார்க்கும் வரை எதுவும் சேமிக்கப்படாது.",
+    reviewTitle: "படித்ததைச் சரிபாருங்கள்",
+    reviewSub: "தவறு இருந்தால் திருத்துங்கள், பிறகு உறுதி செய்யுங்கள். உறுதி செய்த ஆவணங்கள் மட்டுமே பயன்படுத்தப்படும்.",
+    provider: "மருத்துவமனை / கிளினிக்",
+    date: "தேதி",
+    type: "வகை",
+    medicines: "மருந்துகள்",
+    genericLabel: "பொதுப் பெயர் (சரிபார்க்க வேண்டும்)",
+    genericPlaceholder: "பொதுப் பெயரை உள்ளிடுங்கள்",
+    allergies: "ஒவ்வாமைகள்",
+    saved: "சேமிக்கப்பட்டது. இந்த ஆவணம் இனி சுருக்கங்களில் பயன்படுத்தப்படும்.",
+  },
+
+  consent: {
+    title: "மருத்துவருடன் பகிரலாமா?",
+    body: (visit: string) =>
+      `நீங்கள் ரமேஷின் ${visit} சுருக்கத்தைப் பகிர்கிறீர்கள்: மருந்துகள், நோய் நிலைகள், ஒவ்வாமைகள் மற்றும் பரிசோதனைகள். இணைப்பு 24 மணி நேரம் செயல்படும். அசல் புகைப்படங்கள் பகிரப்படாது.`,
+    share: "பகிர்",
+    cancel: "இப்போது வேண்டாம்",
   },
 };
 
