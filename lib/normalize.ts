@@ -42,9 +42,10 @@ export function sameGeneric(a: string | null, b: string | null): boolean {
   return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/** Rule 2 helper: "40 mg" and "40mg" compare equal. */
+/** Rule 2 helper: "40 mg" = "40mg", and a bare number means mg ("75" = "75 mg", change log C6). */
 export function normalizeDose(dose: string): string {
-  return dose.toLowerCase().replace(/\s+/g, "");
+  const d = dose.toLowerCase().replace(/\s+/g, "");
+  return /^\d+(\.\d+)?$/.test(d) ? `${d}mg` : d;
 }
 
 function normalizeDate(v: unknown): string | null {

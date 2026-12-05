@@ -163,7 +163,8 @@ async function askGemini(
   // The SDK retries a 429 up to 5 times with waits up to 60 s. With a backup provider, fail fast instead.
   const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: hasBackup ? 1 : 2 } },
+    // Gemini usually answers in 7-9 s; when it's slow, hand over to the backup after 20 s instead of 45 s.
+    httpOptions: { timeout: hasBackup ? 20_000 : TIMEOUT_MS, retryOptions: { attempts: hasBackup ? 1 : 2 } },
   });
   const parts = [
     ...(image ? [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }] : []),

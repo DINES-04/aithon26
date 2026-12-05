@@ -44,9 +44,10 @@ Lakshmi takes her father Ramesh (68, stroke survivor, diabetic) to a new neurolo
 ## EXTRAS (after the core works)
 5. Tamil / English switch on caregiver screens (all screen text in `lib/strings.ts`); summary for family in Tamil
 6. "Ask your records" chatbot – answers only from **confirmed** records (same source as the summary; `ai_read` records are never used), shows the source, refuses medical advice. Permanent line above the input box (see UI WORDING).
+7. (stretch: start only if 5–6 are done before 15:00) Voice input in Tamil (Sarvam AI). Never on the live demo path; typed Tamil is the demo.
 
 ## NOT BUILDING
-Login, multiple patients, access log, ABHA import, record photos in the doctor view, voice input, WhatsApp/SMS sharing (pitch as next steps)
+Login, multiple patients, access log, ABHA import, record photos in the doctor view (pitch as next steps)
 
 ## BUILT TO EXTEND
 Core = **records → extracted facts (with source) → visit-type templates → shares**. A new visit type = a new template. A new language = a strings file. ABHA / lab emails = another way records arrive. Nothing gets rebuilt. Say this in the pitch.
@@ -165,7 +166,7 @@ Gap messages state facts only (both values, both sources). No "you should…", n
 - `POST /api/chat` `{ question, language }` → `{ answer, record_ids }`; `getConfirmedRecords()` only; `CHAT_SYSTEM` + `chatPrompt()`; fixed replies `NOT_IN_RECORDS_REPLY` / `NO_ADVICE_REPLY`.
 - `/d/[code]` – page (`app/d/[code]/page.tsx`); calls `supabase.rpc('get_share', { p_code })`; SYNTHETIC banner, expiry time, footer.
 
-Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` (both free; see `lib/ai.ts` for the fallback order). Set on Vercel too.
+Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`). Set on Vercel too.
 
 ## SYNTHETIC RECORDS – Ramesh, 68 (fictional providers; Sarvesh owns)
 | # | Record | Provider (fictional) | Date | Key content (as written → generic) | Triggers |
@@ -202,11 +203,11 @@ Demo tip for #6: Lakshmi types a generic for the syrup on the review screen (or 
 | 11:50 | SQL + bucket run · `lib/types.ts` pushed · 6 synthetic docs ready · screens stubbed with mock JSON |
 | 12:30 | Live on Vercel: landing + records list from DB + `/api/extract` on 1 doc |
 | 14:00 | **Checkpoint:** core end to end: add record → confirm → visit summary → share QR → doctor view |
-| 15:30 | Feature freeze: Tamil switch + chatbot in |
+| 15:30 | Feature freeze: Tamil switch + chatbot in; voice only if done |
 | 15:30–16:15 | Load demo data, phone QA, measure with 3–5 people, backup video |
 | 16:15 | Pitch prep · 17:00 pitch |
 
-**14:00 rule, enforced:** if the core path isn't solid end to end at 14:00, nobody starts an extra (Tamil switch, chatbot) until it is. Everyone helps fix the core first. Hourly 5-minute sync.
+**14:00 rule, enforced:** if the core path isn't solid end to end at 14:00, nobody starts an extra (Tamil switch, chatbot, voice) until it is. Everyone helps fix the core first. Hourly 5-minute sync.
 
 ## MEASURE (3–5 people at venue)
 - Time to answer 5 doctor questions (allergies? blood thinner? current medicines? conditions? last discharge?): paper pile vs app
@@ -239,8 +240,8 @@ Rules: never edit text above this section. Add new changes as new rows. Owners u
 | C2 | UI WORDING additions: **Title** "Share with a doctor?" · **Body** "You're sharing Ramesh's {visit type} summary: medicines, conditions, allergies and tests. The link works for 24 hours. Original photos are not shared." · **Button** "Share" · **Cancel** "Not now" | Naveen (strings) | Open |
 | C3 | Add record screen, above upload: "Records you add are read by AI to pull out medicines, tests and allergies. You check everything before it's used." | Naveen (strings), Dinesh (screen) | Open |
 | C4 | Wording: wherever we say "Tamil-first", read **"Tamil or English, whichever the family prefers"**. Records stay as written (mostly English), doctor view is English, family chooses Tamil or English. | Sarvesh (pitch) | Open |
-| C5 | Record #6 Tamil image: SYNTHETIC stamp covers the date (தேதி: 25-11-2026). Move the stamp lower and re-test extraction twice. Keep rec6-english.png as backup. | Sanjay | Open |
-| C6 | `normalizeDose("75")` must equal "75 mg" (record #3 says "Clopidogrel 75"), or record #3 is never extracted live. | Sanjay | Open |
+| C5 | Record #6 Tamil image: SYNTHETIC stamp covers the date (தேதி: 25-11-2026). Move the stamp lower and re-test extraction twice. Keep rec6-english.png as backup. | Sanjay | Done |
+| C6 | `normalizeDose("75")` must equal "75 mg" (record #3 says "Clopidogrel 75"), or record #3 is never extracted live. | Sanjay | Done |
 
 ### PRIVACY & CONSENT (privacy by design)
 **Built today**
@@ -256,3 +257,13 @@ Rules: never edit text above this section. Add new changes as new rows. Owners u
 - AI processing: today synthetic data only (Gemini API). Production: paid/enterprise AI tier where records are never used for training, a data processing agreement, India-region processing where available, and clear notice that AI reads the records. The product stays a records tool – no clinical advice – which also matches the AI provider's use restrictions.
 - Offline / printable Emergency card for places with no signal.
 - India's DPDP Act 2023 and DPDP Rules 2025 are being phased in (consent managers from Nov 2026, most obligations from May 2027): built consent-first and ready for it. (Pitch-level; not a compliance claim.)
+
+### 12:55 · Tech changes (Sanjay)
+| ID | Change | Owner | Status |
+|---|---|---|---|
+| C7 | **Voice input dropped** (EXTRAS 7, Sarvam) – out of scope. Extras are only the Tamil switch and the chatbot (timeline and 14:00 rule too). Voice input and WhatsApp/SMS sharing go under NOT BUILDING / next steps. | Sanjay | Done |
+| C8 | **AI is free: Gemini + Groq.** Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` (Claude optional). Photos go Gemini → Groq, text/chat goes Groq → Gemini, automatic switch on rate limits or slowness (`lib/ai.ts`). Privacy slide: "Gemini and Groq APIs". | Sanjay | Done |
+| C9 | **Removed out-of-scope code/config:** the generic `/api/ai` endpoint (it let anyone use our AI keys), Sarvam, the unused Supabase service-role key. | Sanjay | Done |
+| C10 | **Tamil summary text needs no AI:** gap messages are written in Tamil in `lib/summary.ts` (`buildSummary(records, visitType, "ta")`). The doctor share is always English. | Sanjay | Done |
+| C11 | Naveen: when replacing the landing page, drop the "AI test" box from `app/page.tsx` (its endpoint is gone). | Naveen | Open |
+| C12 | Each teammate uses their **own free Gemini key** in their `.env.local`; the team key is for the live site only. | All | Open |
