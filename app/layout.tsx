@@ -33,9 +33,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="font-semibold">
               AIthon26
             </Link>
-            <Link href="/login" className="text-sm underline-offset-4 hover:underline">
-              Login
-            </Link>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>

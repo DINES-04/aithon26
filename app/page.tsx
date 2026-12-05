@@ -1,12 +1,10 @@
 "use client";
 
-// Starter home page: service status, an AI playground and a Supabase demo.
-// Replace this page with the real product on the day; keep the patterns.
+// Temporary setup-check page: shows connected services and an AI test box.
+// The caregiver medical-history screens replace this page.
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
 
 type Health = Record<string, boolean | string | null>;
-type Note = { id: number; text: string; created_at: string };
 
 const card = "rounded-xl border border-black/10 p-4 dark:border-white/15";
 const button =
@@ -19,7 +17,6 @@ export default function Home() {
     <div className="flex flex-col gap-6">
       <Status />
       <AiPlayground />
-      <NotesDemo />
     </div>
   );
 }
@@ -82,7 +79,7 @@ function AiPlayground() {
 
   return (
     <section className={card}>
-      <h2 className="mb-3 font-semibold">AI playground</h2>
+      <h2 className="mb-3 font-semibold">AI test</h2>
       <form onSubmit={ask} className="flex flex-col gap-3">
         <textarea
           className={`${input} min-h-24`}
@@ -95,65 +92,6 @@ function AiPlayground() {
         </button>
       </form>
       {answer && <p className="mt-4 whitespace-pre-wrap text-sm">{answer}</p>}
-    </section>
-  );
-}
-
-function NotesDemo() {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-
-  function load() {
-    if (!supabase) return;
-    supabase
-      .from("notes")
-      .select("id, text, created_at")
-      .order("created_at", { ascending: false })
-      .limit(20)
-      .then(({ data, error }) => {
-        if (error) setError(error.message);
-        else setNotes(data ?? []);
-      });
-  }
-
-  useEffect(load, []);
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    if (!supabase || !text.trim()) return;
-    const { error } = await supabase.from("notes").insert({ text: text.trim() });
-    if (error) return setError(error.message);
-    setText("");
-    setError("");
-    load();
-  }
-
-  return (
-    <section className={card}>
-      <h2 className="mb-3 font-semibold">Supabase demo (notes table)</h2>
-      {!supabase ? (
-        <p className="text-sm opacity-70">Add the Supabase URL and anon key to .env.local to enable this.</p>
-      ) : (
-        <>
-          <form onSubmit={add} className="flex gap-2">
-            <input className={input} placeholder="Write a note" value={text} onChange={(e) => setText(e.target.value)} />
-            <button className={button} disabled={!text.trim()}>
-              Add
-            </button>
-          </form>
-          {error && (
-            <p className="mt-3 text-sm text-red-600">
-              {error} (did you run supabase/schema.sql?)
-            </p>
-          )}
-          <ul className="mt-3 flex flex-col gap-1 text-sm">
-            {notes.map((n) => (
-              <li key={n.id}>• {n.text}</li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   );
 }

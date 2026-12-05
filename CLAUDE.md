@@ -2,7 +2,16 @@
 
 # AIthon26 team repo
 
-Hackathon on Sat 5 Dec 2026 (Coimbatore). We get a real problem from a local business at 8:00, build 10:00–17:00 and pitch at 17:00. Optimise for a working, demoable slice: one user finishing one main task end to end. Push back on scope creep.
+Hackathon on Sat 5 Dec 2026 (Coimbatore). We build 10:00–17:00 and pitch at 17:00. Optimise for a working, demoable slice: one user finishing one main task end to end. Push back on scope creep.
+
+## Problem we chose: Personal Medical History Access Across Providers
+
+A family caregiver (e.g. a son or daughter caring for a parent who had a stroke) must find and communicate the patient's history at a new-specialist or emergency visit, when records are scattered on paper across several hospitals and clinics.
+
+- Scope (from the brief): one caregiver, one patient, more than one provider, one care moment. Synthetic records only, clearly labelled "SYNTHETIC".
+- Show both sides: the caregiver prepares the history, the clinician views it (read-only, consent-based, expiring link).
+- No diagnosis, treatment advice or dose changes. AI only reads documents and organises them; the caregiver confirms every AI-read item.
+- Say clearly what works and what is simulated; assume no access to hospital systems.
 
 ## Stack (already set up; don't switch)
 

@@ -2,8 +2,6 @@
 // Run from the project folder:  node scripts/check-keys.mjs
 import { readFileSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { homedir } from "node:os";
-import { join } from "node:path";
 
 const envFile = existsSync(".env.local") ? ".env.local" : existsSync(".env") ? ".env" : null;
 if (!envFile) {
@@ -16,7 +14,6 @@ for (const line of readFileSync(envFile, "utf8").split(/\r?\n/)) {
   if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
 }
 
-const basic = (u, p) => "Basic " + Buffer.from(`${u}:${p}`).toString("base64");
 const results = [];
 
 async function check(name, required, fn) {
@@ -67,11 +64,6 @@ await check("Google Gemini", ["GEMINI_API_KEY"], async () => {
   return [r.status === 200, `HTTP ${r.status}`];
 });
 
-await check("OpenAI", ["OPENAI_API_KEY"], async () => {
-  const r = await http("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } });
-  return [r.status === 200, `HTTP ${r.status}`];
-});
-
 await check("Sarvam AI", ["SARVAM_API_KEY"], async () => {
   const r = await http("https://api.sarvam.ai/translate", {
     method: "POST",
@@ -80,27 +72,6 @@ await check("Sarvam AI", ["SARVAM_API_KEY"], async () => {
   });
   if (r.status === 401 || r.status === 403) return [false, `HTTP ${r.status} (key rejected)`];
   return [r.status === 200, r.status === 200 ? "HTTP 200 (translated to Tamil)" : `HTTP ${r.status} (key accepted, check request)`];
-});
-
-await check("Telegram bot", ["TELEGRAM_BOT_TOKEN"], async () => {
-  const r = await http(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getMe`);
-  const j = JSON.parse(r.body || "{}");
-  return [j.ok === true, j.ok ? `bot @${j.result.username}` : `HTTP ${r.status}`];
-});
-
-await check("Twilio", ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN"], async () => {
-  const r = await http(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}.json`, {
-    headers: { Authorization: basic(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN) },
-  });
-  return [r.status === 200, `HTTP ${r.status}`];
-});
-
-await check("Razorpay (test mode)", ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"], async () => {
-  const r = await http("https://api.razorpay.com/v1/orders?count=1", {
-    headers: { Authorization: basic(env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET) },
-  });
-  const mode = env.RAZORPAY_KEY_ID.startsWith("rzp_test_") ? "test key" : "WARNING: not a test key";
-  return [r.status === 200, `HTTP ${r.status}, ${mode}`];
 });
 
 // Local tools that log in through the browser rather than .env
@@ -114,9 +85,6 @@ function tool(name, cmd, okText) {
 }
 tool("GitHub CLI", "gh api user --jq .login", (o) => `logged in as ${o}`);
 tool("Vercel CLI", "vercel whoami", (o) => `logged in as ${o.split(/\r?\n/).pop()}`);
-const ngrokCfg = [join(homedir(), "AppData", "Local", "ngrok", "ngrok.yml"), join(homedir(), ".config", "ngrok", "ngrok.yml")]
-  .find((p) => existsSync(p) && /authtoken:\s*\S+/.test(readFileSync(p, "utf8")));
-results.push(["ngrok", ngrokCfg ? "OK" : "FAIL", ngrokCfg ? "authtoken saved" : "run: ngrok config add-authtoken <token>"]);
 
 const w = Math.max(...results.map((r) => r[0].length));
 console.log(`\nChecked ${envFile}\n`);
