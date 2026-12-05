@@ -35,8 +35,13 @@ export async function POST(request: Request) {
     );
     const out = await askAIJson<Partial<ChatResponse>>(chatPrompt(question, language, recordsJson), CHAT_SYSTEM);
 
-    const answer = typeof out.answer === "string" && out.answer.trim() ? out.answer.trim() : NOT_IN_RECORDS_REPLY[language];
+    let answer = typeof out.answer === "string" && out.answer.trim() ? out.answer.trim() : NOT_IN_RECORDS_REPLY[language];
     const isFixed = FIXED_REPLIES.some((f) => answer.includes(f));
+    // Fixed replies are always the exact wording, in the language the caregiver asked in.
+    if (isFixed) {
+      const noAdvice = Object.values(NO_ADVICE_REPLY).some((f) => answer.includes(f));
+      answer = noAdvice ? NO_ADVICE_REPLY[language] : NOT_IN_RECORDS_REPLY[language];
+    }
     const known = new Set(records.map((r) => r.id));
     const record_ids = isFixed
       ? []

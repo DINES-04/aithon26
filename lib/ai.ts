@@ -3,18 +3,31 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI } from "@google/genai";
 
-export type AiProvider = "claude" | "gemini";
+export type AiProvider = "claude" | "gemini" | "groq";
 
 export type AiResult = { text: string; provider: AiProvider; model: string };
 
 /** An image sent with the prompt (base64 without the "data:...;base64," prefix). */
 export type AiImage = { base64: string; mimeType: string };
 
-/** Which provider is configured. Claude wins if both keys are set. */
+/**
+ * Providers to try, in order, for one request. If one fails (rate limit, timeout, bad JSON) the next is tried.
+ * - Photos: Claude, then Gemini (most accurate on Indian documents), then Groq (vision limit is tight).
+ * - Text (chat, translation): Claude, then Groq (fast, generous free tier), then Gemini (saves its 5/min for photos).
+ */
+function providerOrder(hasImage: boolean): AiProvider[] {
+  const has: Record<AiProvider, boolean> = {
+    claude: !!process.env.ANTHROPIC_API_KEY,
+    gemini: !!process.env.GEMINI_API_KEY,
+    groq: !!process.env.GROQ_API_KEY,
+  };
+  const order: AiProvider[] = hasImage ? ["claude", "gemini", "groq"] : ["claude", "groq", "gemini"];
+  return order.filter((p) => has[p]);
+}
+
+/** First provider used for text requests, or null if no AI key is set. */
 export function aiProvider(): AiProvider | null {
-  if (process.env.ANTHROPIC_API_KEY) return "claude";
-  if (process.env.GEMINI_API_KEY) return "gemini";
-  return null;
+  return providerOrder(false)[0] ?? null;
 }
 
 /** Send one prompt and get text back, from whichever provider has a key. */
@@ -37,8 +50,11 @@ export async function askAIWithImage(
  * Throws if the model's reply isn't valid JSON.
  */
 export async function askAIJson<T>(prompt: string, system?: string, image?: AiImage): Promise<T> {
-  const result = await ask(prompt, system, image, true);
-  return parseJson<T>(result.text);
+  let parsed: T | undefined;
+  await ask(prompt, system, image && { ...image, base64: stripDataUrl(image.base64) }, true, (text) => {
+    parsed = parseJson<T>(text); // throws -> next provider is tried
+  });
+  return parsed as T;
 }
 
 export function parseJson<T>(text: string): T {
@@ -59,12 +75,36 @@ function stripDataUrl(base64: string): string {
   return base64.startsWith("data:") && comma > 0 ? base64.slice(comma + 1) : base64;
 }
 
-async function ask(prompt: string, system?: string, image?: AiImage, json = false): Promise<AiResult> {
-  const provider = aiProvider();
-  if (provider === "claude") return askClaude(prompt, system, image, json);
-  if (provider === "gemini") return askGemini(prompt, system, image, json);
-  throw new Error("No AI key set. Add ANTHROPIC_API_KEY or GEMINI_API_KEY to .env.local");
+async function ask(
+  prompt: string,
+  system?: string,
+  image?: AiImage,
+  json = false,
+  check?: (text: string) => void,
+): Promise<AiResult> {
+  const order = providerOrder(!!image);
+  if (order.length === 0) throw new Error("No AI key set. Add GEMINI_API_KEY or GROQ_API_KEY (or ANTHROPIC_API_KEY) to .env.local");
+  let lastError: unknown;
+  for (const [i, provider] of order.entries()) {
+    const hasBackup = i < order.length - 1;
+    try {
+      const result =
+        provider === "claude"
+          ? await askClaude(prompt, system, image, json)
+          : provider === "gemini"
+            ? await askGemini(prompt, system, image, json, hasBackup)
+            : await askGroq(prompt, system, image, json);
+      check?.(result.text);
+      return result;
+    } catch (err) {
+      lastError = err;
+      if (hasBackup) console.warn(`[ai] ${provider} failed, trying ${order[i + 1]}:`, err instanceof Error ? err.message.slice(0, 160) : err);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("AI request failed");
 }
+
+const TIMEOUT_MS = 45_000;
 
 // Models that accept server-side refusal fallbacks ("default" routing).
 const FALLBACK_MODELS = new Set([
@@ -111,10 +151,20 @@ async function askClaude(prompt: string, system?: string, image?: AiImage, json 
   return { text: out, provider: "claude", model: response.model };
 }
 
-async function askGemini(prompt: string, system?: string, image?: AiImage, json = false): Promise<AiResult> {
+async function askGemini(
+  prompt: string,
+  system?: string,
+  image?: AiImage,
+  json = false,
+  hasBackup = false,
+): Promise<AiResult> {
   // "-latest" aliases return 404 for new keys; gemini-3.5-flash answered in ~6 s when tested (Dec 2026).
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  // The SDK retries a 429 up to 5 times with waits up to 60 s. With a backup provider, fail fast instead.
+  const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: hasBackup ? 1 : 2 } },
+  });
   const parts = [
     ...(image ? [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }] : []),
     { text: prompt },
@@ -128,4 +178,32 @@ async function askGemini(prompt: string, system?: string, image?: AiImage, json 
     },
   });
   return { text: response.text ?? "", provider: "gemini", model };
+}
+
+// Groq: OpenAI-compatible API, free tier (~30 requests/min per model). Text model for chat; vision model for photos.
+async function askGroq(prompt: string, system?: string, image?: AiImage, json = false): Promise<AiResult> {
+  const model = image
+    ? process.env.GROQ_VISION_MODEL || "qwen/qwen3.8-27b"
+    : process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+  const text = json ? `${prompt}\n\nReply with JSON only, no prose.` : prompt;
+  const content = image
+    ? [
+        { type: "text", text },
+        { type: "image_url", image_url: { url: `data:${image.mimeType};base64,${image.base64}` } },
+      ]
+    : text;
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      messages: [...(system ? [{ role: "system", content: system }] : []), { role: "user", content }],
+      ...(json ? { response_format: { type: "json_object" } } : {}),
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Groq ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  return { text: data.choices?.[0]?.message?.content ?? "", provider: "groq", model };
 }
