@@ -34,7 +34,10 @@ function Records() {
     let cancelled = false;
     getRecords()
       .then((records) => !cancelled && setState({ status: "ready", records }))
-      .catch(() => !cancelled && setState({ status: "error" }));
+      .catch((err) => {
+        console.error("[records]", err);
+        if (!cancelled) setState({ status: "error" });
+      });
     return () => {
       cancelled = true;
     };

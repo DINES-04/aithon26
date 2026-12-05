@@ -114,24 +114,29 @@ function SummaryBody({ s }: { s: Summary }) {
     />
   );
 
-  const gaps = s.gaps.length > 0 && (
-    <SectionCard title={x.gaps} key="gaps">
-      {s.gaps.map((g, i) => (
-        <div key={i} className="rounded-lg bg-primary-soft p-3">
-          <p className="text-sm">{g.message}</p>
-          <div className="mt-2 flex flex-col gap-1">
-            {g.kind === "dose_mismatch" && (
-              <>
-                <Cited source={g.prescribed} label={`${g.prescribed.generic} ${g.prescribed.dose}`} showLabel={x.source} />
-                <Cited source={g.later} label={`${g.later.name} ${g.later.dose}`} showLabel={x.source} />
-              </>
-            )}
-            {g.kind === "missing_follow_up_test" && <Cited source={g.follow_up} label={g.follow_up.text} showLabel={x.source} />}
-          </div>
-        </div>
-      ))}
-    </SectionCard>
-  );
+  const gapItems = s.gaps.map((g, i) => (
+    <div key={i} className="rounded-lg bg-primary-soft p-3">
+      <p className="text-sm">{g.message}</p>
+      <div className="mt-2 flex flex-col gap-1">
+        {g.kind === "dose_mismatch" && (
+          <>
+            <Cited source={g.prescribed} label={`${g.prescribed.generic} ${g.prescribed.dose}`} showLabel={x.source} />
+            <Cited source={g.later} label={`${g.later.name} ${g.later.dose}`} showLabel={x.source} />
+          </>
+        )}
+        {g.kind === "missing_follow_up_test" && <Cited source={g.follow_up} label={g.follow_up.text} showLabel={x.source} />}
+      </div>
+    </div>
+  ));
+
+  // C15: New specialist / Follow-up fold the gaps into one chip. Emergency stays fully expanded.
+  const gaps =
+    s.gaps.length > 0 &&
+    (emergency ? (
+      <SectionCard title={x.gaps} key="gaps">{gapItems}</SectionCard>
+    ) : (
+      <Fold key="gaps" title={x.thingsToCheck(s.gaps.length)} tone="gap">{gapItems}</Fold>
+    ));
 
   const allergies = (
     <SectionCard title={x.allergies} key="allergies">
@@ -200,7 +205,13 @@ function SummaryBody({ s }: { s: Summary }) {
   // Emergency: allergies → blood thinners and insulin → other medicines → conditions → last discharge → key tests → contact.
   const sections = emergency
     ? [allergies, thinnersBlock, medicines, needsChecking, conditions, discharge, tests, contact, gaps]
-    : [gaps, medicines, needsChecking, conditions, allergies, tests, followUps];
+    : [
+        gaps,
+        medicines,
+        needsChecking,
+        <Fold key="conditions-allergies" title={x.conditionsAllergies}>{conditions}{allergies}</Fold>,
+        (tests || followUps) && <Fold key="tests-follow-ups" title={x.testsFollowUps}>{tests}{followUps}</Fold>,
+      ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -217,5 +228,20 @@ function SummaryBody({ s }: { s: Summary }) {
 
       <p className="border-t border-line pt-4 text-sm text-muted">{t.common.footer}</p>
     </div>
+  );
+}
+
+/** A collapsed group (C15). Native <details>: keyboard and screen-reader friendly, no state needed. */
+function Fold({ title, tone, children }: { title: string; tone?: "gap"; children: React.ReactNode }) {
+  return (
+    <details
+      className={`group rounded-2xl border ${tone === "gap" ? "border-primary/30 bg-primary-soft" : "border-line bg-surface"}`}
+    >
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold marker:hidden">
+        <span>{title}</span>
+        <span aria-hidden className="text-muted transition-transform group-open:rotate-180">⌄</span>
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pb-3">{children}</div>
+    </details>
   );
 }

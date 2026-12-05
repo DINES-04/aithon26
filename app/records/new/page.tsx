@@ -26,7 +26,8 @@ export default function AddRecord() {
     setStep({ name: "reading" });
     try {
       setStep({ name: "review", read: await extractRecord(file, note) });
-    } catch {
+    } catch (err) {
+      console.error("[extractRecord]", err);
       setStep({ name: "readError" });
     }
   }
@@ -37,7 +38,8 @@ export default function AddRecord() {
     try {
       await saveRecord(draft, status);
       router.push("/records?saved=1");
-    } catch {
+    } catch (err) {
+      console.error("[saveRecord]", err);
       setSaveError(true);
       setBusy(false);
     }
