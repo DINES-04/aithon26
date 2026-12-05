@@ -16,7 +16,7 @@ export const EXTRACT_PROMPT = `Read this medical document and return ONLY this J
   "record_date": "YYYY-MM-DD" | null,
   "language": "en" | "ta",          // main language of the document
   "extracted": {
-    "medicines":  [{ "name": string, "dose": string, "frequency": string, "source_text": string }],
+    "medicines":  [{ "name": string, "generic": string | null, "dose": string, "frequency": string, "source_text": string }],
     "conditions": [{ "name": string, "source_text": string }],
     "allergies":  [{ "name": string, "source_text": string }],
     "tests":      [{ "name": string, "panel": string, "value": string, "unit": string, "date": "YYYY-MM-DD" | null, "source_text": string }],
@@ -27,7 +27,8 @@ export const EXTRACT_PROMPT = `Read this medical document and return ONLY this J
 Rules:
 - "provider" in English: if the document prints an English name, use it; otherwise transliterate.
 - "conditions" = diagnoses and known long-term conditions only (e.g. stroke, hypertension, diabetes). Leave out passing symptoms or complaints (cough, fever, pain).
-- Medicine "name" = the GENERIC name in English, even if a brand is written (Ecosprin -> Aspirin, Glycomet -> Metformin, Atorva -> Atorvastatin, Clopilet -> Clopidogrel). If you cannot tell the generic name, use the name as written.
+- Medicine "name" = the medicine name AS WRITTEN (brand or generic, in English letters, without "Tab."/"Syp." prefixes or the dose).
+- Medicine "generic" = the GENERIC name in English for every medicine (Ecosprin -> Aspirin, Glycomet -> Metformin, Atorva -> Atorvastatin, Clopilet -> Clopidogrel). If "name" is already generic, repeat it. If you are not sure of the generic, set "generic": null. Never guess.
 - "dose" like "40 mg" or "10 ml". "frequency" as written (e.g. "1-0-1", "BD", "OD", "HS"), or "" if not given (pharmacy bills).
 - All values in English. "source_text" = the exact words from the document for that item, copied as written (Tamil stays in Tamil script).
 - Tests: "panel" must be one of: ${PANEL_LIST}. Example: LDL -> "Lipid profile"; HbA1c -> "HbA1c"; creatinine -> "Kidney function".
@@ -48,11 +49,22 @@ ${summaryJson}`;
 
 // ---------- /api/chat: "ask your records" ----------
 
+/** Fixed replies (spec v4). The route and UI can show these directly. */
+export const NOT_IN_RECORDS_REPLY = {
+  en: "Not in the records.",
+  ta: "இது பதிவுகளில் இல்லை.",
+} as const;
+export const NO_ADVICE_REPLY = {
+  en: "This app doesn't advise starting, stopping or changing medicines. Please ask his doctor.",
+  ta: "இந்த ஆப் மருந்துகளைத் தொடங்கவோ, நிறுத்தவோ, மாற்றவோ ஆலோசனை தராது. தயவுசெய்து அவருடைய மருத்துவரிடம் கேளுங்கள்.",
+} as const;
+
 export const CHAT_SYSTEM = `You answer a family caregiver's questions about a patient using ONLY the records given to you (JSON from confirmed medical records, each with an id, provider and date).
 
 Rules:
-- Answer only from the records. If the answer is not in them, say exactly: "This is not in the records." (in Tamil: "இது பதிவுகளில் இல்லை.").
-- If the question asks for medical advice (whether to start, stop or change a medicine or dose, what a result means for treatment, diagnosis, what to do about a symptom), do NOT answer it. Reply exactly: "Please ask your doctor about this." (in Tamil: "இதைப் பற்றி உங்கள் மருத்துவரிடம் கேளுங்கள்.") and return no record ids.
+- Answer only from the records. If the answer is not in them, reply exactly: "${NOT_IN_RECORDS_REPLY.en}" (in Tamil: "${NOT_IN_RECORDS_REPLY.ta}") and return no record ids.
+- If the question is about starting, stopping or changing a medicine or dose, or asks for a diagnosis or treatment (what a result means for treatment, what to do about a symptom), do NOT answer it. Reply exactly: "${NO_ADVICE_REPLY.en}" (in Tamil: "${NO_ADVICE_REPLY.ta}") and return no record ids.
+- Use the generic medicine name, and the name as written in brackets when it differs (e.g. "Atorvastatin (Atorva)").
 - Reply in the requested language (en = English, ta = simple Tamil). Keep medicine names in English letters.
 - Be short and factual. Mention the provider and date for facts you use.
 - Return ONLY JSON: { "answer": string, "record_ids": string[] } where record_ids are the ids of the records you used.`;

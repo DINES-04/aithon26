@@ -1,51 +1,71 @@
-# AITHON26 – UNIFIED PLAN (Healthcare: Medical History Across Providers) · Team Tentellect
+# AITHON26 – UNIFIED PLAN v4 (Healthcare: Medical History Across Providers) · Team Tentellect
 
-> One source of truth for the team and every Claude session. Work on the `sprint` branch.
-> Fixes applied on top of v2: env var name is `NEXT_PUBLIC_SUPABASE_ANON_KEY`; medicines are extracted as **generic** names; doses are compared normalised; doctor view shows "SYNTHETIC DATA"; SQL drops the old `notes` table.
+> One source of truth for the team and every Claude session. Work on the `sprint` branch; only edit files you own (FILE OWNERSHIP below).
+> v4 = generic medicine names, chatbot on confirmed records only, open demo access stated, doctor-view banner, one shared summary builder, enum normalisation in code, no-advice wording in the UI, strict 14:00 checkpoint.
+> **Repo differences from the pasted plan (keep these):** the env var is `NEXT_PUBLIC_SUPABASE_ANON_KEY` (what the code and Vercel use); the SQL first drops the old `notes` table; the fixed chat replies live in `lib/prompts.ts` (`NO_ADVICE_REPLY`, `NOT_IN_RECORDS_REPLY`).
 
 ## WHY WE WIN
 5 teams picked Healthcare. Most will show "upload records → AI summary → QR". The brief says *an upload screen alone does not demonstrate the full task.*
-Our position: **ready before, trusted during.** The caregiver prepares calmly beforehand and every fact is **cited to its source record**.
+Our position: **ready before, trusted during.** Nobody can organise a file in an emergency, so the caregiver prepares calmly beforehand and every fact is **cited to its source record**.
 **Pitch hook:** *"In an emergency you can't organise a file. So we make sure it's already organised, and every fact can be checked."*
-**First judge question, answered:** "Eka, DRiefcase and ABHA apps store records. We turn them into a checked, visit-specific summary a doctor can trust in 30 seconds, in Tamil for the family and English for the doctor."
+**First judge question, answered:** "Record storage and health IDs already exist at scale: Eka, DRiefcase, ABHA. Turning scattered records into a checked, visit-specific, source-cited view for one consultation is a separate workflow problem. That's what we solve, in Tamil for the family and English for the doctor."
 
 ## PRODUCT
 A caregiver's app to collect a patient's paper records from different hospitals/clinics, prepare the right history for any visit, ask questions in Tamil or English, and share a 1-page summary with the doctor by QR.
-All demo data is SYNTHETIC. No diagnosis or treatment advice – ever.
+All demo data is SYNTHETIC. No diagnosis or treatment advice – ever. **The app never advises starting, stopping or changing any medicine.**
 
 ## DEMO STORY
-Lakshmi takes her father Ramesh (68, stroke survivor, diabetic) to a new neurologist. Records: Govt hospital discharge summary, clinic prescriptions, lab report. Then: switch to "Emergency", ask the chatbot in Tamil, doctor scans QR.
+Lakshmi takes her father Ramesh (68, stroke survivor, diabetic) to a new neurologist. Records: Govt hospital discharge summary, clinic prescriptions, lab report, pharmacy bill. Then: switch to "Emergency", ask the chatbot in Tamil, doctor scans QR.
 
 **Demo beats (90 seconds):**
-1. Records list: 5 records from 3+ providers, already confirmed.
+1. Records list: 5 confirmed records from 5 different providers (hospital, 2 clinics, lab, pharmacy).
 2. Add the Tamil clinic prescription by photo → AI reads it → Lakshmi confirms.
-3. Visit summary (New specialist): one clean medicine list, each item cited; **gap flags** appear (dose mismatch, missing follow-up test).
+3. Visit summary (New specialist): one clean medicine list in generic names, each item cited; **gap flags** appear (dose mismatch between brand "Atorva 40" on the bill and "Atorvastatin 80" on the prescription; missing follow-up test).
 4. Switch to **Emergency**: the allergy that was only in the Tamil record now shows at the top. (Before step 2 the summary flagged "no allergy recorded anywhere".)
-5. Ask in Tamil: "அப்பா என்ன மாத்திரை சாப்பிடுகிறார்?" ("What tablets does Appa take?") → answer with sources. Ask "Should he stop the statin?" → "Please ask your doctor."
-6. Doctor scans the QR → English one-pager → tap a fact to see provider, date and source text.
+5. Ask in Tamil: "அப்பா என்ன மாத்திரை சாப்பிடுகிறார்?" ("What tablets does Appa take?") → answer with sources. Ask "Should he stop the statin?" → the fixed reply: "This app doesn't advise starting, stopping or changing medicines. Please ask his doctor."
+6. Doctor scans the QR → English one-pager with the SYNTHETIC banner and expiry time → tap a fact to see provider, date and source text.
 
 ## CORE
 0. **Landing** – no login; one demo caregiver + one patient (Ramesh's name, age, blood group, emergency contact hard-coded in `lib/patient.ts`)
-1. **Records** – pre-loaded from 3 providers + Add record: photo → AI reads (English or Tamil doc) → caregiver checks & saves
+1. **Records** – pre-loaded + Add record: photo → AI reads (English or Tamil doc) → caregiver checks & saves
    - Resize the photo in the browser to ~1600px JPEG before upload (Vercel rejects bodies over 4.5 MB).
+   - The review screen has a **"generic name"** field per medicine for the caregiver to fill or fix (AI returns `generic: null` when unsure).
 2. **Visit summary** – choose visit type (New specialist / Emergency / Follow-up); medicines, conditions, allergies, key tests, each cited to its source; gaps flagged
    - Built from **confirmed** records only. Any `ai_read` record is listed as "not yet checked".
    - Gaps are computed **in code** by the SUMMARY RULES below.
-   - **Emergency order:** allergies → high-attention medicines (hard-coded list) → all current medicines → conditions → last discharge → key tests → emergency contact. Ordering of recorded facts, not advice.
+   - Medicines show as **generic name + dose**, with the name as written (brand) underneath.
+   - **Emergency order:** allergies → blood thinners and insulin on record (hard-coded list) → all current medicines → conditions → last discharge → key tests → emergency contact. Ordering of recorded facts, not advice.
+   - **It must not look like triage.** No red/amber severity colours, no scores, no "risk" words. See UI WORDING.
 3. **Share** – QR (`qrcode` npm package) + link that expires in 24h. The share stores a self-contained **English** summary snapshot.
-4. **Doctor view** – `/d/[code]`, read-only, English. Shows "SYNTHETIC DATA" and the expiry time; shows "Link expired" after 24h.
+4. **Doctor view** – `/d/[code]`, read-only, English. Shows "Link expired" after 24h.
    - Each item shows provider + date; tap shows `source_text`. All of it comes from the snapshot.
+   - Fixed banner on the page: **"SYNTHETIC DEMO DATA – not a real patient"**, plus "Link expires: 6 Dec 2026, 11:47 AM" (from `expires_at`, shown in IST). Same footer as the summary.
 
 ## EXTRAS (after the core works)
-5. Tamil / English switch on caregiver screens (all screen text in one file: `lib/strings.ts`); summary for family in Tamil
-6. "Ask your records" chatbot – answers only from **confirmed** records, shows the source, refuses medical advice
-7. (optional) Voice input in Tamil for the chatbot
+5. Tamil / English switch on caregiver screens (all screen text in `lib/strings.ts`); summary for family in Tamil
+6. "Ask your records" chatbot – answers only from **confirmed** records (same source as the summary; `ai_read` records are never used), shows the source, refuses medical advice. Permanent line above the input box (see UI WORDING).
+7. (stretch: start only if 5–6 are done before 15:00) Voice input in Tamil (Sarvam AI). Never on the live demo path; typed Tamil is the demo.
 
 ## NOT BUILDING
 Login, multiple patients, access log, ABHA import, record photos in the doctor view (pitch as next steps)
 
 ## BUILT TO EXTEND
-Core = **records → extracted facts (with source) → visit-type templates → shares**. A new visit type = a new template. A new language = a strings file. ABHA / lab emails = another way records arrive. Nothing gets rebuilt.
+Core = **records → extracted facts (with source) → visit-type templates → shares**. A new visit type = a new template. A new language = a strings file. ABHA / lab emails = another way records arrive. Nothing gets rebuilt. Say this in the pitch.
+
+## UI WORDING (exact English; Tamil versions go in `lib/strings.ts`)
+| Where | Text |
+|---|---|
+| Emergency section label | Blood thinners and insulin on record |
+| Footer on every summary + doctor view | Recorded facts from the documents listed. For the treating doctor to interpret. |
+| Doctor view banner | SYNTHETIC DEMO DATA – not a real patient |
+| Doctor view expiry | Link expires: {date, time IST} |
+| Above chat input (permanent) | Answers come only from Ramesh's checked records. This app never advises starting, stopping or changing medicines. |
+| Chat: medical-advice question | `NO_ADVICE_REPLY` in `lib/prompts.ts` |
+| Chat: not in records | `NOT_IN_RECORDS_REPLY` in `lib/prompts.ts` |
+| Medicines with no generic | Needs checking |
+| `ai_read` records | Not yet checked |
+
+Never use: "high-attention", "risk", "danger", "critical", red/amber severity colours, scores.
 
 ## DATA (Supabase) – Imaan pastes into SQL Editor
 ```sql
@@ -99,13 +119,15 @@ create policy "demo upload record photos" on storage.objects for insert to anon,
 create policy "demo read record photos" on storage.objects for select to anon, authenticated
   using (bucket_id = 'records');
 ```
-- Without login, "private" storage isn't private: with these demo policies anyone with the publishable key can read the photos. OK for synthetic data; production = login + signed URLs.
 - `share_links` has no select policy, so in `/api/share` insert **without** `.select()` (use the code you generated).
+
+> ⚠ **Demo access is wide open.** With these policies anyone with the public (publishable) key can read and write records, and record photos are readable by anyone. The bucket being "private" doesn't help without login. Acceptable only because every record is synthetic. **Never load real patient data into this build.**
+> Pitch (slide 7): say this plainly. Next step: per-user access — login, `owner = auth.uid()` RLS on every table, signed URLs for photos, consent-scoped shares.
 
 ## Extracted JSON (locked in `lib/types.ts`)
 ```json
 {
-  "medicines":  [{ "name": "Atorvastatin", "dose": "40 mg", "frequency": "0-0-1", "source_text": "..." }],
+  "medicines":  [{ "name": "Atorva", "generic": "Atorvastatin", "dose": "40 mg", "frequency": "0-0-1", "source_text": "..." }],
   "conditions": [{ "name": "Ischemic stroke", "source_text": "..." }],
   "allergies":  [{ "name": "Penicillin (rash)", "source_text": "..." }],
   "tests":      [{ "name": "LDL", "panel": "Lipid profile", "value": "142", "unit": "mg/dL", "date": "2026-09-10", "source_text": "..." }],
@@ -114,54 +136,78 @@ create policy "demo read record photos" on storage.objects for select to anon, a
 }
 ```
 - Values in English; `source_text` copied as written (Tamil stays Tamil).
-- **Medicine `name` is the generic name in English** (e.g. Ecosprin → Aspirin, Glycomet → Metformin), so rules match across hospitals.
+- `medicines.name` = as written (brand or generic); `medicines.generic` = generic name in English, written by the AI (Ecosprin → Aspirin, Clopilet → Clopidogrel, Atorva → Atorvastatin). If unsure, the AI sets `generic: null` and the caregiver fills it in on the review screen.
 - `follow_up.kind` = `"test"` | `"visit"`; `test_name` only for tests.
-- `tests.panel` and `follow_up.test_name` use **one fixed panel list**: `Lipid profile`, `HbA1c`, `Blood sugar`, `CBC`, `Kidney function`, `Liver function`, `Thyroid`, `Urine routine`, `Other`.
+- `tests.panel` and `follow_up.test_name` use **one fixed panel list**: `Lipid profile`, `HbA1c`, `Blood sugar`, `CBC`, `Kidney function`, `Liver function`, `Thyroid`, `Urine routine`, `Other`. That's how "Repeat lipid profile" links to a test named "LDL".
+- **Don't trust the AI's spelling:** `lib/normalize.ts` (done) — call `normalizeExtractResponse(raw)` in `/api/extract` before returning/saving, and `normalizeExtracted(extracted)` again when the caregiver saves edits:
+  - panel / test_name: case-insensitive match to the list (`"lipid Profile"` → `Lipid profile`); no match → `Other`.
+  - generic: trimmed, spaces collapsed, Title Case; compare with `sameGeneric(a, b)` (case-insensitive).
+  - kind: anything other than test/visit → visit. Also cleans `type`, `language` and dates (non-`YYYY-MM-DD` → null).
+  - Doses: compare with `normalizeDose()` ("40 mg" = "40mg").
 
-## SUMMARY RULES (code in `/api/summary`, not AI)
-1. **Current medicine:** per generic medicine name, the latest dated record of type `prescription` or `discharge_summary` defines the current dose. Older ones = history.
-2. **Dose mismatch:** flag only when a record dated **after** that latest prescription (e.g. a pharmacy bill) shows a **different dose** of the same medicine. Compare doses normalised (lowercase, spaces removed: "40 mg" = "40mg"). A normal change between prescriptions (Metformin 500 → 1000 mg) is **not** flagged.
-3. **Missing follow-up test:** for each `follow_up` with `kind = "test"`, flag if no `lab_report` dated after that record has a test with `panel = test_name`. Visit follow-ups are listed, not flagged.
+## SUMMARY RULES (code in `lib/summary.ts`, not AI)
+All rules use **confirmed** records only and match medicines on **`generic`**, never on `name`.
+1. **Current medicine:** per generic, the latest dated record of type `prescription` or `discharge_summary` defines the current dose. Older ones = history.
+2. **Dose mismatch:** flag only when a record dated **after** that latest prescription (e.g. a pharmacy bill) shows a **different dose** for the same generic (`normalizeDose`). A normal change between prescriptions (Metformin 500 → 1000 mg) is **not** flagged. Brand vs generic ("Ecosprin" vs "Aspirin 75") never causes a miss or a double flag.
+3. **Missing follow-up test:** for each `follow_up` with `kind = "test"`, flag if no `lab_report` dated after the follow-up's record has a test with `panel = test_name`. Visit follow-ups are listed, not flagged.
 4. **No allergy recorded:** flag if no confirmed record has any allergy.
-5. **High-attention medicines:** hard-coded list in `lib/high-attention.ts`, used for Emergency ordering only: Clopidogrel, Aspirin, Ticagrelor, Prasugrel, Warfarin, Acenocoumarol, Apixaban, Rivaroxaban, Dabigatran, Heparin, Enoxaparin, any Insulin.
-6. **Not yet checked:** list `ai_read` records by provider/date; exclude their contents from the summary.
+5. **Blood thinners and insulin:** `isHighAttention(generic)` in `lib/high-attention.ts`, Emergency ordering only. List: Clopidogrel, Aspirin, Ticagrelor, Prasugrel, Warfarin, Acenocoumarol, Apixaban, Rivaroxaban, Dabigatran, Heparin, Enoxaparin, any Insulin.
+6. **Not yet checked:** list `ai_read` records by provider/date; exclude their contents from the summary **and the chatbot**.
+7. **Missing generic:** a medicine with `generic = null` goes in `needs_checking` and is skipped by rules 1–2 until the caregiver fills it in.
+
+Gap messages state facts only (both values, both sources). No "you should…", no advice.
 
 ## APIs (`app/api/*/route.ts`, each calls `await connection()`)
-- `POST /api/extract` `{ imageBase64, mimeType }` → extracted fields + provider/type/date (uses `askAIWithImage` in `lib/ai.ts`; strict JSON, never guess, unreadable → leave out, fixed panel list, generic medicine names)
-- `POST /api/summary` `{ visit_type, language }` → `{ medicines, conditions, allergies, key_tests, follow_ups, gaps, not_yet_checked }`; every item carries `record_id`, `provider`, `record_date`, `source_text`; gaps carry the items they compare
-- `POST /api/share` `{ visit_type }` → `{ code, url }`; saves a self-contained English snapshot (provider, date, `source_text` on every item); expires in 24h
-- `POST /api/chat` `{ question, language }` → `{ answer, record_ids }`; only confirmed records; otherwise "Not in the records"; medical-advice questions get a fixed "please ask your doctor" reply
-- `/d/[code]` – page (`app/d/[code]/page.tsx`); calls `supabase.rpc('get_share', { p_code })`
+- **One summary builder:** `lib/summary.ts` exports `buildSummary(records, visitType): Summary`. `/api/summary` and `/api/share` both call it, so they can't drift. `lib/records.ts` exports `getConfirmedRecords()` (and the `ai_read` list), used by `/api/summary`, `/api/share` and `/api/chat`.
+- `POST /api/extract` `{ imageBase64, mimeType }` → `ExtractResponse`:
+  `normalizeExtractResponse(await askAIJson<unknown>(EXTRACT_PROMPT, EXTRACT_SYSTEM, { base64: imageBase64, mimeType }))`
+- `POST /api/summary` `{ visit_type, language }` → `buildSummary(...)` → `Summary` (`medicines`, `needs_checking`, `conditions`, `allergies`, `key_tests`, `follow_ups`, `last_discharge`, `gaps`, `not_yet_checked`). Every item carries `record_id`, `provider`, `record_date`, `source_text`; gaps carry the items they compare. Tamil wording (optional): `TRANSLATE_SUMMARY_SYSTEM` + `translateSummaryPrompt()`.
+- `POST /api/share` `{ visit_type }` → `{ code, url, expires_at }`; `buildSummary(...)` in English, saved as the snapshot, expires in 24h. The doctor view reads only the snapshot through `get_share` and cannot look up `record_id`s.
+- `POST /api/chat` `{ question, language }` → `{ answer, record_ids }`; `getConfirmedRecords()` only; `CHAT_SYSTEM` + `chatPrompt()`; fixed replies `NOT_IN_RECORDS_REPLY` / `NO_ADVICE_REPLY`.
+- `/d/[code]` – page (`app/d/[code]/page.tsx`); calls `supabase.rpc('get_share', { p_code })`; SYNTHETIC banner, expiry time, footer.
 
 Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`). Set on Vercel too.
 
 ## SYNTHETIC RECORDS – Ramesh, 68 (fictional providers; Sarvesh owns)
-| # | Record | Provider (fictional) | Date | Key content | Triggers |
+| # | Record | Provider (fictional) | Date | Key content (as written → generic) | Triggers |
 |---|---|---|---|---|---|
-| 1 | Discharge summary | Kovai Government Hospital | 2026-08-14 | Ischemic stroke; HTN; T2DM; Clopidogrel 75 mg, Atorvastatin 40 mg, Amlodipine 5 mg, Metformin 500 mg BD; follow-up visit: neurology after 6 weeks | – |
+| 1 | Discharge summary | Kovai Government Hospital | 2026-08-14 | Ischemic stroke; HTN; T2DM; **Clopilet 75 mg (→ Clopidogrel)**, Atorvastatin 40 mg, Amlodipine 5 mg, Metformin 500 mg BD; follow-up visit: neurology after 6 weeks | Brand → generic |
 | 2 | Lab report | Annai Diagnostics | 2026-09-10 | HbA1c 8.4 % (HbA1c); LDL 142 mg/dL (Lipid profile); creatinine normal (Kidney function) | – |
 | 3 | Neurologist prescription (handwritten style) | Sri Ranga Neuro Clinic | 2026-10-08 | **Atorvastatin 80 mg** 0-0-1; Clopidogrel 75 mg; "Repeat lipid profile after 6 weeks" | Rule 3: no lipid report after 08 Oct |
 | 4 | Diabetologist prescription | Kovai Diabetes Care | 2026-11-03 | Metformin 1000 mg BD, Glimepiride 1 mg | Rule 2: Metformin 500→1000 **not** flagged |
-| 5 | Pharmacy bill | Lakshmi Medicals | 2026-11-20 | **Atorvastatin 40 mg** ×30, Clopidogrel 75 mg, Metformin 1000 mg | Rule 2: 40 vs 80 → flagged |
-| 6 | Clinic prescription **in Tamil** | Local clinic, Peelamedu | 2026-11-25 | Cough syrup; **பென்சிலின் ஒவ்வாமை** (penicillin allergy) | Rule 4 clears once confirmed |
+| 5 | Pharmacy bill | Sri Murugan Medicals | 2026-11-20 | **Atorva 40 mg** ×30 (→ Atorvastatin), Clopilet 75 mg, Glycomet 1000 mg (→ Metformin) | Rule 2: brand matched by generic, 40 vs 80 → flagged |
+| 6 | Clinic prescription **in Tamil** | Local clinic, Peelamedu | 2026-11-25 | Cough syrup (Syp. Ascoril → AI returns `generic: null`); **பென்சிலின் ஒவ்வாமை** (penicillin allergy) | Rule 4 clears once confirmed; rule 7 shows the "generic name" field |
 
-Records 1–5 pre-loaded as confirmed; #6 added live in the demo.
+Records 1–5 pre-loaded as confirmed; #6 added live in the demo. Clopidogrel (#1, #3, #5) shows first under "Blood thinners and insulin on record" in Emergency. `lib/mock.ts` mirrors this table.
+Demo tip for #6: Lakshmi types a generic for the syrup on the review screen (or leave it and it shows under "Needs checking"). Tested: the AI reads #6 in ~7 s and finds the allergy.
 
 ## WHO DOES WHAT
-- **Sanjay (tech lead):** `lib/types.ts`, `lib/patient.ts`, `lib/high-attention.ts`, `lib/mock.ts`, `askAIWithImage`, AI prompts (`lib/prompts.ts`), merging, unblocking
-- **Imaan (backend):** SQL + bucket, `/api/extract`, `/api/summary` (SUMMARY RULES), `/api/share`, `/api/chat`, doctor-view data, demo data. Later: deploys, phone QA, backup video. If behind, Sanjay takes `/api/chat`.
-- **Naveen (UI – public + language):** landing, shared look, doctor view `/d/[code]`, `lib/strings.ts` (Tamil/English)
-- **Dinesh (UI – caregiver):** records list, add & review (with photo resize), visit summary + visit-type selector, share/QR, chatbot screen
+- **Sanjay (tech lead):** types & API contract, `askAIWithImage`/`askAIJson`, `lib/normalize.ts`, AI prompts, merging, unblocking
+- **Imaan (backend):** SQL + bucket, `lib/records.ts`, `lib/summary.ts` (SUMMARY RULES), `/api/extract`, `/api/summary`, `/api/share`, `/api/chat`, doctor-view data, demo data. Later: deploys, phone QA, backup video. **Heaviest load: if behind at 14:00, Sanjay takes `/api/chat`.**
+- **Naveen (UI – public + language):** landing, shared look, doctor view (banner, expiry, footer), `lib/strings.ts` (Tamil/English, incl. UI WORDING)
+- **Dinesh (UI – caregiver):** records list, add & review (photo resize + "generic name" field), visit summary + visit-type selector (no triage styling), share/QR, chatbot screen (with the permanent no-advice line)
 - **Sarvesh (BA + pitch):** the 6 synthetic records, Tamil test questions, test script, "why not ABHA / Fluent" slide, measures, pitch
 
 ## FILE OWNERSHIP (avoid merge conflicts)
 | Path | Owner |
 |---|---|
-| `lib/types.ts`, `lib/patient.ts`, `lib/high-attention.ts`, `lib/mock.ts`, `lib/ai.ts`, `lib/prompts.ts` | Sanjay |
-| `app/api/**`, `supabase/**`, `scripts/seed*` | Imaan |
+| `lib/types.ts`, `lib/patient.ts`, `lib/high-attention.ts`, `lib/normalize.ts`, `lib/mock.ts`, `lib/ai.ts`, `lib/prompts.ts` | Sanjay |
+| `app/api/**`, `lib/records.ts`, `lib/summary.ts`, `supabase/**`, `scripts/seed*` | Imaan |
 | `app/page.tsx`, `app/layout.tsx`, `app/globals.css`, `app/d/**`, `components/ui/**`, `lib/strings.ts` | Naveen |
 | `app/records/**`, `app/visit/**`, `app/share/**`, `app/chat/**`, `components/caregiver/**` | Dinesh |
 | `docs/**` | Sarvesh / Sanjay |
+
+## TIMELINE
+| Time | Done |
+|---|---|
+| 11:50 | SQL + bucket run · `lib/types.ts` pushed · 6 synthetic docs ready · screens stubbed with mock JSON |
+| 12:30 | Live on Vercel: landing + records list from DB + `/api/extract` on 1 doc |
+| 14:00 | **Checkpoint:** core end to end: add record → confirm → visit summary → share QR → doctor view |
+| 15:30 | Feature freeze: Tamil switch + chatbot in; voice only if done |
+| 15:30–16:15 | Load demo data, phone QA, measure with 3–5 people, backup video |
+| 16:15 | Pitch prep · 17:00 pitch |
+
+**14:00 rule, enforced:** if the core path isn't solid end to end at 14:00, nobody starts an extra (Tamil switch, chatbot, voice) until it is. Everyone helps fix the core first. Hourly 5-minute sync.
 
 ## MEASURE (3–5 people at venue)
 - Time to answer 5 doctor questions (allergies? blood thinner? current medicines? conditions? last discharge?): paper pile vs app
@@ -170,14 +216,14 @@ Records 1–5 pre-loaded as confirmed; #6 added live in the demo.
 Report real numbers only; label anything projected.
 
 ## OUR EDGE vs ABHA / Eka / DRiefcase / Fluent Health
-Summary built for THIS visit, cited to source; one clean medicine list across hospitals; gap flags; Tamil-first caregiver experience with a records chatbot; per-visit expiring share.
+Storage and IDs exist at scale; we solve the next step: a summary built for THIS visit, cited to source; one clean medicine list across hospitals in generic names; gap flags; Tamil-first caregiver experience with a records chatbot; per-visit expiring share.
 
-## PITCH OUTLINE
+## PITCH OUTLINE (fit the organisers' time limit)
 1. Problem, with the brief's evidence: 39.2% of chronic-disease outpatients left some or all records at home; 19.9% of brought records were illegible; only 32.8% covered diagnosis, medication, care advice and follow-up.
 2. Lakshmi and Ramesh's story.
 3. Insight: ready before, trusted during.
 4. Live demo via QR (the 6 beats).
 5. One diagram: records → facts with source → visit summary → expiring share.
 6. What we measured (real numbers from the venue).
-7. Real vs simulated + privacy/consent (synthetic data, 24h expiry, self-contained English snapshot, production = login + signed URLs).
-8. Next: ABHA linking, more visit types, more languages. "Built in Coimbatore with Tamil prescriptions: if it works here, it works anywhere."
+7. Real vs simulated + privacy/consent: synthetic data only; demo access is open (anyone with the public key can read/write records and see photos), which is why we use only synthetic data; 24h expiring, self-contained English snapshot; the app never advises on medicines.
+8. Next: per-user access (login, owner-only RLS, signed photo URLs, consent-scoped shares), ABHA linking, more visit types, more languages. "Built in Coimbatore with Tamil prescriptions: if it works here, it works anywhere."

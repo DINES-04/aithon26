@@ -16,10 +16,10 @@ export const MOCK_RECORDS: MedicalRecord[] = [
     created_at: t("2026-08-14"),
     extracted: {
       medicines: [
-        { name: "Clopidogrel", dose: "75 mg", frequency: "1-0-0", source_text: "Tab. Clopidogrel 75 mg OD" },
-        { name: "Atorvastatin", dose: "40 mg", frequency: "0-0-1", source_text: "Tab. Atorvastatin 40 mg HS" },
-        { name: "Amlodipine", dose: "5 mg", frequency: "1-0-0", source_text: "Tab. Amlodipine 5 mg OD" },
-        { name: "Metformin", dose: "500 mg", frequency: "1-0-1", source_text: "Tab. Metformin 500 mg BD" },
+        { name: "Clopilet", generic: "Clopidogrel", dose: "75 mg", frequency: "1-0-0", source_text: "Tab. Clopilet 75 mg OD" },
+        { name: "Atorvastatin", generic: "Atorvastatin", dose: "40 mg", frequency: "0-0-1", source_text: "Tab. Atorvastatin 40 mg HS" },
+        { name: "Amlodipine", generic: "Amlodipine", dose: "5 mg", frequency: "1-0-0", source_text: "Tab. Amlodipine 5 mg OD" },
+        { name: "Metformin", generic: "Metformin", dose: "500 mg", frequency: "1-0-1", source_text: "Tab. Metformin 500 mg BD" },
       ],
       conditions: [
         { name: "Ischemic stroke", source_text: "Diagnosis: Acute ischemic stroke (L MCA territory)" },
@@ -65,8 +65,8 @@ export const MOCK_RECORDS: MedicalRecord[] = [
     created_at: t("2026-10-08"),
     extracted: {
       medicines: [
-        { name: "Atorvastatin", dose: "80 mg", frequency: "0-0-1", source_text: "Atorva 80 0-0-1" },
-        { name: "Clopidogrel", dose: "75 mg", frequency: "1-0-0", source_text: "Clopidogrel 75 1-0-0" },
+        { name: "Atorvastatin", generic: "Atorvastatin", dose: "80 mg", frequency: "0-0-1", source_text: "Atorvastatin 80 mg 0-0-1" },
+        { name: "Clopidogrel", generic: "Clopidogrel", dose: "75 mg", frequency: "1-0-0", source_text: "Clopidogrel 75 1-0-0" },
       ],
       conditions: [],
       allergies: [],
@@ -87,8 +87,8 @@ export const MOCK_RECORDS: MedicalRecord[] = [
     created_at: t("2026-11-03"),
     extracted: {
       medicines: [
-        { name: "Metformin", dose: "1000 mg", frequency: "1-0-1", source_text: "Tab. Metformin 1000 mg BD" },
-        { name: "Glimepiride", dose: "1 mg", frequency: "1-0-0", source_text: "Tab. Glimepiride 1 mg OD before breakfast" },
+        { name: "Metformin", generic: "Metformin", dose: "1000 mg", frequency: "1-0-1", source_text: "Tab. Metformin 1000 mg BD" },
+        { name: "Glimepiride", generic: "Glimepiride", dose: "1 mg", frequency: "1-0-0", source_text: "Tab. Glimepiride 1 mg OD before breakfast" },
       ],
       conditions: [],
       allergies: [],
@@ -98,7 +98,7 @@ export const MOCK_RECORDS: MedicalRecord[] = [
   },
   {
     id: "00000000-0000-0000-0000-000000000005",
-    provider: "Lakshmi Medicals",
+    provider: "Sri Murugan Medicals",
     type: "pharmacy_bill",
     record_date: "2026-11-20",
     photo_path: null,
@@ -107,9 +107,9 @@ export const MOCK_RECORDS: MedicalRecord[] = [
     created_at: t("2026-11-20"),
     extracted: {
       medicines: [
-        { name: "Atorvastatin", dose: "40 mg", frequency: "", source_text: "ATORVA 40 x30" },
-        { name: "Clopidogrel", dose: "75 mg", frequency: "", source_text: "CLOPILET 75 x30" },
-        { name: "Metformin", dose: "1000 mg", frequency: "", source_text: "GLYCOMET 1000 x60" },
+        { name: "Atorva", generic: "Atorvastatin", dose: "40 mg", frequency: "", source_text: "ATORVA 40 x30" },
+        { name: "Clopilet", generic: "Clopidogrel", dose: "75 mg", frequency: "", source_text: "CLOPILET 75 x30" },
+        { name: "Glycomet", generic: "Metformin", dose: "1000 mg", frequency: "", source_text: "GLYCOMET 1000 x60" },
       ],
       conditions: [],
       allergies: [],
@@ -128,9 +128,10 @@ export const MOCK_RECORDS: MedicalRecord[] = [
     status: "ai_read",
     created_at: t("2026-11-25"),
     extracted: {
-      medicines: [{ name: "Cough syrup", dose: "10 ml", frequency: "1-1-1", source_text: "இருமல் மருந்து 10 ml மூன்று வேளை" }],
+      // generic: null -> the review screen asks Lakshmi to fill it in (rule 7)
+      medicines: [{ name: "Ascoril", generic: null, dose: "10 ml", frequency: "1-1-1", source_text: "இருமல் மருந்து (Syp. Ascoril) 10 ml — மூன்று வேளை (1-1-1)" }],
       conditions: [],
-      allergies: [{ name: "Penicillin", source_text: "பென்சிலின் ஒவ்வாமை" }],
+      allergies: [{ name: "Penicillin (rash)", source_text: "பென்சிலின் ஒவ்வாமை (Penicillin allergy — rash)" }],
       tests: [],
       follow_up: [],
     },
@@ -147,12 +148,13 @@ export const MOCK_SUMMARY: Summary = {
   visit_type: "new_specialist",
   language: "en",
   medicines: [
-    { name: "Clopidogrel", dose: "75 mg", frequency: "1-0-0", high_attention: true, ...src(2, "Clopidogrel 75 1-0-0") },
-    { name: "Atorvastatin", dose: "80 mg", frequency: "0-0-1", high_attention: false, ...src(2, "Atorva 80 0-0-1") },
-    { name: "Metformin", dose: "1000 mg", frequency: "1-0-1", high_attention: false, ...src(3, "Tab. Metformin 1000 mg BD") },
-    { name: "Glimepiride", dose: "1 mg", frequency: "1-0-0", high_attention: false, ...src(3, "Tab. Glimepiride 1 mg OD before breakfast") },
-    { name: "Amlodipine", dose: "5 mg", frequency: "1-0-0", high_attention: false, ...src(0, "Tab. Amlodipine 5 mg OD") },
+    { name: "Clopidogrel", generic: "Clopidogrel", dose: "75 mg", frequency: "1-0-0", high_attention: true, ...src(2, "Clopidogrel 75 1-0-0") },
+    { name: "Atorvastatin", generic: "Atorvastatin", dose: "80 mg", frequency: "0-0-1", high_attention: false, ...src(2, "Atorvastatin 80 mg 0-0-1") },
+    { name: "Metformin", generic: "Metformin", dose: "1000 mg", frequency: "1-0-1", high_attention: false, ...src(3, "Tab. Metformin 1000 mg BD") },
+    { name: "Glimepiride", generic: "Glimepiride", dose: "1 mg", frequency: "1-0-0", high_attention: false, ...src(3, "Tab. Glimepiride 1 mg OD before breakfast") },
+    { name: "Amlodipine", generic: "Amlodipine", dose: "5 mg", frequency: "1-0-0", high_attention: false, ...src(0, "Tab. Amlodipine 5 mg OD") },
   ],
+  needs_checking: [],
   conditions: [
     { name: "Ischemic stroke", ...src(0, "Diagnosis: Acute ischemic stroke (L MCA territory)") },
     { name: "Hypertension", ...src(0, "K/C/O Systemic hypertension") },
@@ -172,14 +174,14 @@ export const MOCK_SUMMARY: Summary = {
     {
       kind: "dose_mismatch",
       medicine: "Atorvastatin",
-      prescribed: { name: "Atorvastatin", dose: "80 mg", frequency: "0-0-1", high_attention: false, ...src(2, "Atorva 80 0-0-1") },
-      later: { name: "Atorvastatin", dose: "40 mg", frequency: "", high_attention: false, ...src(4, "ATORVA 40 x30") },
-      message: "Atorvastatin: prescribed 80 mg (Sri Ranga Neuro Clinic, 08 Oct) but the pharmacy bill on 20 Nov shows 40 mg. Check which dose he is taking.",
+      prescribed: { name: "Atorvastatin", generic: "Atorvastatin", dose: "80 mg", frequency: "0-0-1", high_attention: false, ...src(2, "Atorvastatin 80 mg 0-0-1") },
+      later: { name: "Atorva", generic: "Atorvastatin", dose: "40 mg", frequency: "", high_attention: false, ...src(4, "ATORVA 40 x30") },
+      message: "Atorvastatin: 80 mg on the Sri Ranga Neuro Clinic prescription (08 Oct 2026); 40 mg (Atorva 40) on the Sri Murugan Medicals bill (20 Nov 2026). The doses differ.",
     },
     {
       kind: "missing_follow_up_test",
       follow_up: { kind: "test", test_name: "Lipid profile", text: "Repeat lipid profile after 6 weeks", ...src(2, "Repeat lipid profile after 6 wks") },
-      message: "Repeat lipid profile was advised on 08 Oct, but no lipid report after that date is in the records.",
+      message: "Follow-up \"Repeat lipid profile after 6 weeks\" (Sri Ranga Neuro Clinic, 08 Oct 2026): no lipid profile report after that date is in the records.",
     },
     { kind: "no_allergy_recorded", message: "No allergy is recorded in any checked record." },
   ],

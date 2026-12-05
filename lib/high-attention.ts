@@ -1,5 +1,6 @@
 // Medicines shown first in the Emergency summary (rule 5). Ordering only, never advice.
 // Records never say "blood thinner", so this list is kept in code.
+// UI label for this section: "Blood thinners and insulin on record" (never "high-attention" or "risk").
 
 const HIGH_ATTENTION = [
   "clopidogrel",
@@ -19,9 +20,4 @@ const HIGH_ATTENTION = [
 export function isHighAttention(genericName: string): boolean {
   const n = genericName.trim().toLowerCase();
   return n.includes("insulin") || HIGH_ATTENTION.some((m) => n.includes(m));
-}
-
-/** Rule 2 helper: "40 mg" and "40mg" compare equal. */
-export function normaliseDose(dose: string): string {
-  return dose.toLowerCase().replace(/\s+/g, "");
 }

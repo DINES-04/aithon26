@@ -23,7 +23,8 @@ export type Panel = (typeof PANELS)[number];
 // Values are English; source_text is copied exactly as written (Tamil stays Tamil).
 
 export type Medicine = {
-  name: string; // generic name in English, e.g. "Atorvastatin" (Ecosprin -> "Aspirin")
+  name: string; // as written on the document (brand or generic), e.g. "Atorva"
+  generic: string | null; // generic name in English, e.g. "Atorvastatin"; null = AI unsure, caregiver fills it in
   dose: string; // e.g. "40 mg"
   frequency: string; // e.g. "0-0-1", "BD"
   source_text: string;
@@ -81,14 +82,17 @@ export type Source = {
   source_text: string;
 };
 
-export type SummaryMedicine = Omit<Medicine, "source_text"> & Source & { high_attention: boolean };
+/** A current medicine. Rules match on `generic` (never on `name`); `name` is shown underneath as written. */
+export type SummaryMedicine = Omit<Medicine, "source_text" | "generic"> & { generic: string } & Source & { high_attention: boolean };
+/** A medicine whose generic is still null: listed under "needs checking", skipped by rules 1–2. */
+export type NeedsCheckingMedicine = Omit<Medicine, "source_text" | "generic"> & Source;
 export type SummaryCondition = Omit<Condition, "source_text"> & Source;
 export type SummaryAllergy = Omit<Allergy, "source_text"> & Source;
 export type SummaryTest = Omit<Test, "source_text"> & Source;
 export type SummaryFollowUp = Omit<FollowUp, "source_text"> & Source;
 
 export type Gap =
-  | { kind: "dose_mismatch"; medicine: string; prescribed: SummaryMedicine; later: SummaryMedicine; message: string }
+  | { kind: "dose_mismatch"; medicine: string; prescribed: SummaryMedicine; later: SummaryMedicine; message: string } // medicine = generic
   | { kind: "missing_follow_up_test"; follow_up: SummaryFollowUp; message: string }
   | { kind: "no_allergy_recorded"; message: string };
 
@@ -98,6 +102,7 @@ export type Summary = {
   visit_type: VisitType;
   language: Lang;
   medicines: SummaryMedicine[]; // current medicines (rule 1); emergency order puts high_attention first
+  needs_checking: NeedsCheckingMedicine[]; // rule 7: generic = null
   conditions: SummaryCondition[];
   allergies: SummaryAllergy[];
   key_tests: SummaryTest[];
