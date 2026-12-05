@@ -85,6 +85,7 @@ async function ask(
   const order = providerOrder(!!image);
   if (order.length === 0) throw new Error("No AI key set. Add GEMINI_API_KEY or GROQ_API_KEY (or ANTHROPIC_API_KEY) to .env.local");
   let lastError: unknown;
+  const t0 = Date.now();
   for (const [i, provider] of order.entries()) {
     const hasBackup = i < order.length - 1;
     try {
@@ -95,6 +96,8 @@ async function ask(
             ? await askGemini(prompt, system, image, json, hasBackup)
             : await askGroq(prompt, system, image, json);
       check?.(result.text);
+      // One line per AI call for the Vercel logs: who answered and how long it took (never the key).
+      console.info(`[ai] ${image ? "photo" : "text"} answered by ${result.provider} ${result.model} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       return result;
     } catch (err) {
       lastError = err;
@@ -155,6 +158,7 @@ async function askClaude(prompt: string, system?: string, image?: AiImage, json 
 // GEMINI_API_KEYS = comma-separated keys, one per teammate, each from their OWN Google account (the free limit is
 // per Google Cloud project AND per model: ~20 requests/day/model on the free tier, Dec 2026). GEMINI_API_KEY is
 // also used if set. GEMINI_MODELS = models to try in order; each has its own daily allowance.
+// flash-lite first: read all 7 sample documents correctly in 2-6 s (3.5-flash took 7-44 s), tested 5 Dec 2026.
 // Order: model 1 on every key (taking turns), then model 2 on every key, then the next provider (Groq).
 // A key that hits a per-minute limit is skipped for 60 s, a daily limit for 30 min, an invalid key for 10 min.
 // Logs show only the key number, never the key.
@@ -165,7 +169,7 @@ function geminiKeys(): string[] {
 }
 
 function geminiModels(): string[] {
-  const list = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-3.1-flash-lite")
+  const list = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || "gemini-3.1-flash-lite,gemini-3.5-flash")
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
