@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-// Status chips. Calm colours only: confirmed = teal, not yet checked = muted blue. Never red/amber.
+// Status chips. Calm colours only: confirmed = green, not yet checked = stamp violet. Never red/amber.
 const tones = {
-  confirmed: "bg-primary-soft text-primary",
+  confirmed: "bg-ok-soft text-ok",
   unchecked: "bg-notice text-notice-ink",
   neutral: "bg-background text-muted ring-1 ring-line",
 } as const;

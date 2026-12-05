@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
-/* Calm clinical palette. Deliberately no red/amber: the app must not look like triage. */
+/* "Paper and ink": carbon-copy paper, ballpoint-blue ink, clinic-stamp violet.
+   Deliberately no red or amber anywhere: the app must never look like triage. */
 :root {
-  --background: #f6f9f8;
-  --foreground: #14302d;
+  --background: #f2f4f8;
+  --foreground: #1b2440;
   --surface: #ffffff;
-  --line: #d9e4e1;
-  --muted: #5b716d;
-  --primary: #0f6b64;
-  --primary-soft: #e3f1ef;
-  --notice: #e8eef9;
-  --notice-ink: #24406f;
+  --line: #d5dbe8;
+  --muted: #5c6684;
+  --primary: #2748a8;
+  --primary-soft: #e6ebfa;
+  --notice: #f0eaf8;
+  --notice-ink: #4a2a7a;
+  --stamp: #6a3fa0;
+  --ok: #2c7a5a;
+  --ok-soft: #e4f2ec;
 }
 
 @theme inline {
@@ -24,8 +28,11 @@
   --color-primary-soft: var(--primary-soft);
   --color-notice: var(--notice);
   --color-notice-ink: var(--notice-ink);
-  --font-sans: var(--font-geist-sans), var(--font-tamil), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --color-stamp: var(--stamp);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --font-sans: var(--font-plex), var(--font-tamil), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 body {

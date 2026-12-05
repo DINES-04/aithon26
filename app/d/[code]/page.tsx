@@ -7,7 +7,7 @@ import { Cited, fmtDate } from "@/components/ui/Cited";
 import { SectionCard } from "@/components/ui/Card";
 import { MOCK_RECORDS, MOCK_SUMMARY } from "@/lib/mock";
 import { PATIENT } from "@/lib/patient";
-import { supabase } from "@/lib/supabase";
+import { getShare } from "@/lib/api-client";
 import type { SharedSnapshot, Summary, SummaryMedicine, VisitType } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -50,11 +50,12 @@ async function load(code: string): Promise<Load> {
       share: { visit_type: summary.visit_type, summary, expires_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString() },
     };
   }
-  if (!supabase) return { status: "error" };
-  const { data, error } = await supabase.rpc("get_share", { p_code: code });
-  if (error) return { status: "error" };
-  if (!data) return { status: "expired" }; // unknown or past expires_at
-  return { status: "ok", share: data as NonNullable<SharedSnapshot> };
+  try {
+    const data = await getShare(code);
+    return data ? { status: "ok", share: data } : { status: "expired" }; // null = unknown or past expires_at
+  } catch {
+    return { status: "error" };
+  }
 }
 
 export default function DoctorView({ params }: PageProps<"/d/[code]">) {
@@ -150,16 +151,20 @@ function SummaryView({ share }: { share: NonNullable<SharedSnapshot> }) {
     </SectionCard>
   );
 
-  const thinnersBlock = thinners.length > 0 && (
+  // Emergency: blood thinners/insulin get their own section, so "Other current medicines"
+  // leaves them out and nothing is listed twice (C16).
+  const showThinners = emergency && thinners.length > 0;
+  const thinnersBlock = showThinners && (
     <SectionCard title="Blood thinners and insulin on record" key="thinners">
       {thinners.map((m, i) => <MedicineRow key={i} m={m} />)}
     </SectionCard>
   );
 
-  const medicines = (
-    <SectionCard title="Medicines" key="medicines">
-      {s.medicines.length === 0 && <p className="text-sm text-muted">None on record.</p>}
-      {s.medicines.map((m, i) => <MedicineRow key={i} m={m} />)}
+  const rest = showThinners ? s.medicines.filter((m) => !m.high_attention) : s.medicines;
+  const medicines = (showThinners && rest.length === 0) ? false : (
+    <SectionCard title={showThinners ? "Other current medicines" : "Medicines"} key="medicines">
+      {rest.length === 0 && <p className="text-sm text-muted">None on record.</p>}
+      {rest.map((m, i) => <MedicineRow key={i} m={m} />)}
     </SectionCard>
   );
 

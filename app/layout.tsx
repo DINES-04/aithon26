@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono, Noto_Sans_Tamil } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Noto_Sans_Tamil } from "next/font/google";
+import Sidebar from "@/components/ui/Sidebar";
 import SiteHeader from "@/components/ui/SiteHeader";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const plex = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin"], weight: ["400", "500", "600"] });
+const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["500"] });
 const notoTamil = Noto_Sans_Tamil({ variable: "--font-tamil", subsets: ["tamil"] });
 
 export const metadata: Metadata = {
@@ -20,16 +21,21 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${notoTamil.variable} h-full antialiased`}
-    >
-      <body className="flex min-h-full flex-col">
+    <html lang="en" className={`${plex.variable} ${plexMono.variable} ${notoTamil.variable} h-full antialiased`}>
+      <body className="min-h-full lg:flex">
         {/* usePathname() needs a Suspense boundary in this Next version */}
         <Suspense fallback={null}>
-          <SiteHeader />
+          <Sidebar />
         </Suspense>
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+          <Suspense fallback={null}>
+            <SiteHeader />
+          </Suspense>
+          {/* A page can ask for the wide layout (dashboard) by rendering an element with data-wide. */}
+          <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 has-[[data-wide]]:max-w-6xl lg:px-8 lg:py-8">
+            {children}
+          </main>
+        </div>
       </body>
     </html>
   );
