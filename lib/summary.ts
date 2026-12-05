@@ -30,25 +30,40 @@ function source(r: MedicalRecord, source_text: string): Source {
   return { record_id: r.id, provider: r.provider, record_date: r.record_date, source_text };
 }
 
-const TYPE_LABEL: Record<MedicalRecord["type"], string> = {
-  discharge_summary: "discharge summary",
-  prescription: "prescription",
-  lab_report: "lab report",
-  pharmacy_bill: "bill",
-  other: "record",
+type RecordType = MedicalRecord["type"];
+
+const TYPE_LABEL: Record<Lang, Record<RecordType, string>> = {
+  en: { discharge_summary: "discharge summary", prescription: "prescription", lab_report: "lab report", pharmacy_bill: "bill", other: "record" },
+  ta: { discharge_summary: "டிஸ்சார்ஜ் அறிக்கை", prescription: "மருந்துச் சீட்டு", lab_report: "பரிசோதனை அறிக்கை", pharmacy_bill: "மருந்தகப் பில்", other: "பதிவு" },
 };
 
-/** "2026-10-08" -> "08 Oct 2026" */
-function fmt(d: string | null): string {
-  if (!d) return "undated";
+/** en: "2026-10-08" -> "08 Oct 2026"; ta: "08-10-2026" */
+function fmt(d: string | null, lang: Lang): string {
+  if (!d) return lang === "ta" ? "தேதி இல்லை" : "undated";
   const [y, m, day] = d.split("-");
+  if (lang === "ta") return `${day}-${m}-${y}`;
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `${day} ${months[Number(m) - 1] ?? m} ${y}`;
 }
 
+/** Gap messages, written in code for both languages (no AI). Facts only, no advice. Medicine names stay in English. */
+const MSG = {
+  doseMismatch: (lang: Lang, g: string, dose: string, prov: string, type: RecordType, date: string | null, laterDose: string, laterName: string | null, laterProv: string, laterType: RecordType, laterDate: string | null) =>
+    lang === "ta"
+      ? `${g}: ${prov} ${TYPE_LABEL.ta[type]} (${fmt(date, "ta")}) இல் ${dose}; ${laterProv} ${TYPE_LABEL.ta[laterType]} (${fmt(laterDate, "ta")}) இல் ${laterDose}${laterName ? ` ("${laterName}")` : ""}. அளவுகள் வேறுபடுகின்றன.`
+      : `${g}: ${dose} on the ${prov} ${TYPE_LABEL.en[type]} (${fmt(date, "en")}); ${laterDose}${laterName ? ` (as "${laterName}")` : ""} on the ${laterProv} ${TYPE_LABEL.en[laterType]} (${fmt(laterDate, "en")}). The doses differ.`,
+  missingTest: (lang: Lang, text: string, prov: string, date: string | null, panel: string) =>
+    lang === "ta"
+      ? `பின்தொடர்தல் "${text}" (${prov}, ${fmt(date, "ta")}): அந்தத் தேதிக்குப் பிறகு ${panel} அறிக்கை பதிவுகளில் இல்லை.`
+      : `Follow-up "${text}" (${prov}, ${fmt(date, "en")}): no ${panel} report after that date is in the records.`,
+  noAllergy: (lang: Lang) =>
+    lang === "ta" ? "சரிபார்க்கப்பட்ட எந்தப் பதிவிலும் ஒவ்வாமை குறிப்பிடப்படவில்லை." : "No allergy is recorded in any checked record.",
+};
+
 /**
  * Build the visit summary from ALL records (confirmed + ai_read).
  * Only confirmed records feed the facts and rules; ai_read records are listed as "not yet checked".
+ * language = wording of gap messages only ("ta" for the family screen; the doctor share always uses "en").
  */
 export function buildSummary(records: MedicalRecord[], visitType: VisitType, language: Lang = "en"): Summary {
   const confirmed = records.filter((r) => r.status === "confirmed").sort(byDate);
@@ -80,7 +95,7 @@ export function buildSummary(records: MedicalRecord[], visitType: VisitType, lan
   for (const [k, med] of current) {
     const rx = currentRecord.get(k)!;
     let later: SummaryMedicine | null = null;
-    let laterType: MedicalRecord["type"] = "other";
+    let laterType: RecordType = "other";
     for (const r of confirmed) {
       if (!r.record_date || !rx.record_date || r.record_date <= rx.record_date) continue;
       for (const m of r.extracted.medicines) {
@@ -92,13 +107,13 @@ export function buildSummary(records: MedicalRecord[], visitType: VisitType, lan
       }
     }
     if (later) {
-      const asWritten = key(later.name) !== key(later.generic) ? ` (as "${later.name}")` : "";
+      const laterName = key(later.name) !== key(later.generic) ? later.name : null;
       gaps.push({
         kind: "dose_mismatch",
         medicine: med.generic,
         prescribed: med,
         later,
-        message: `${med.generic}: ${med.dose} on the ${med.provider} ${TYPE_LABEL[rx.type]} (${fmt(med.record_date)}); ${later.dose}${asWritten} on the ${later.provider} ${TYPE_LABEL[laterType]} (${fmt(later.record_date)}). The doses differ.`,
+        message: MSG.doseMismatch(language, med.generic, med.dose, med.provider, rx.type, med.record_date, later.dose, laterName, later.provider, laterType, later.record_date),
       });
     }
   }
@@ -126,7 +141,7 @@ export function buildSummary(records: MedicalRecord[], visitType: VisitType, lan
         flaggedPanels.set(k, {
           kind: "missing_follow_up_test",
           follow_up: fu,
-          message: `Follow-up "${f.text}" (${r.provider}, ${fmt(r.record_date)}): no ${f.test_name} report after that date is in the records.`,
+          message: MSG.missingTest(language, f.text, r.provider, r.record_date, f.test_name),
         });
       }
     }
@@ -151,7 +166,7 @@ export function buildSummary(records: MedicalRecord[], visitType: VisitType, lan
 
   // Rule 4
   if (allergies.length === 0) {
-    gaps.push({ kind: "no_allergy_recorded", message: "No allergy is recorded in any checked record." });
+    gaps.push({ kind: "no_allergy_recorded", message: MSG.noAllergy(language) });
   }
 
   // Rule 7: medicines with no generic yet.
