@@ -1,97 +1,72 @@
 "use client";
 
-// Temporary setup-check page: shows connected services and an AI test box.
-// The caregiver medical-history screens replace this page.
-import { useEffect, useState } from "react";
+// Landing: no login. One demo caregiver, one synthetic patient.
+import { ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { useLang } from "@/components/ui/lang";
+import { CAREGIVER, PATIENT } from "@/lib/patient";
 
-type Health = Record<string, boolean | string | null>;
+export default function Landing() {
+  const { t } = useLang();
+  const l = t.landing;
 
-const card = "rounded-xl border border-black/10 p-4 dark:border-white/15";
-const button =
-  "rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50";
-const input =
-  "w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20";
-
-export default function Home() {
   return (
-    <div className="flex flex-col gap-6">
-      <Status />
-      <AiPlayground />
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-4 pt-2">
+        <p className="w-fit rounded-full bg-notice px-3 py-1 text-xs font-semibold text-notice-ink">
+          {l.synthetic} · {l.demoNotice}
+        </p>
+        <h1 className="text-balance text-xl font-semibold leading-snug sm:text-3xl">{l.hook}</h1>
+        <p className="text-pretty text-muted">{l.sub}</p>
+      </section>
+
+      <Card>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">{l.patientLabel}</p>
+        <div className="mt-1 flex items-baseline justify-between gap-3">
+          <h2 className="text-xl font-semibold">{PATIENT.name}</h2>
+          <span className="text-sm text-muted">
+            {l.caregiver}: {CAREGIVER.name}
+          </span>
+        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+          <Fact label={l.age} value={String(PATIENT.age)} />
+          <Fact label={l.bloodGroup} value={PATIENT.blood_group} />
+          <Fact
+            label={l.emergencyContact}
+            value={`${PATIENT.emergency_contact.name} · ${PATIENT.emergency_contact.phone}`}
+            wide
+          />
+        </dl>
+        <ButtonLink href="/records" className="mt-5">
+          {l.start}
+        </ButtonLink>
+      </Card>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">{l.howTitle}</h2>
+        <ol className="grid gap-3 sm:grid-cols-2">
+          {l.steps.map((s, i) => (
+            <li key={s.title} className="flex gap-3 rounded-xl border border-line bg-surface p-4">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
+                {i + 1}
+              </span>
+              <div>
+                <h3 className="font-medium">{s.title}</h3>
+                <p className="mt-1 text-sm text-muted">{s.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
 
-function Status() {
-  const [health, setHealth] = useState<Health | null>(null);
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then(setHealth)
-      .catch(() => setHealth({}));
-  }, []);
-
+function Fact({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <section className={card}>
-      <h2 className="mb-3 font-semibold">Services</h2>
-      {!health ? (
-        <p className="text-sm opacity-70">Checking…</p>
-      ) : (
-        <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-          {Object.entries(health).map(([name, value]) => (
-            <li key={name} className="flex items-center gap-2">
-              <span>{value ? "✅" : "⬜"}</span>
-              <span>
-                {name}
-                {typeof value === "string" ? ` (${value})` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function AiPlayground() {
-  const [prompt, setPrompt] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function ask(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setAnswer("");
-    try {
-      const res = await fetch("/api/ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
-      });
-      const data = await res.json();
-      setAnswer(res.ok ? `${data.text}\n\n— ${data.provider} (${data.model})` : `Error: ${data.error}`);
-    } catch {
-      setAnswer("Error: could not reach /api/ai");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <section className={card}>
-      <h2 className="mb-3 font-semibold">AI test</h2>
-      <form onSubmit={ask} className="flex flex-col gap-3">
-        <textarea
-          className={`${input} min-h-24`}
-          placeholder="Ask something…"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-        />
-        <button className={`${button} self-start`} disabled={loading || !prompt.trim()}>
-          {loading ? "Thinking…" : "Ask"}
-        </button>
-      </form>
-      {answer && <p className="mt-4 whitespace-pre-wrap text-sm">{answer}</p>}
-    </section>
+    <div className={wide ? "col-span-2 sm:col-span-1" : ""}>
+      <dt className="text-muted">{label}</dt>
+      <dd className="mt-0.5 font-medium">{value}</dd>
+    </div>
   );
 }
