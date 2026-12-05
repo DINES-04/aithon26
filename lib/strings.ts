@@ -147,6 +147,45 @@ export const en = {
     share: "Share",
     cancel: "Not now",
   },
+
+  recordTypes: {
+    discharge_summary: "Discharge summary",
+    prescription: "Prescription",
+    lab_report: "Lab report",
+    pharmacy_bill: "Pharmacy bill",
+    other: "Other",
+  },
+
+  recordsUi: {
+    empty: "No records yet. Add the first one.",
+    loadError: "Could not load the records. Please try again.",
+    readError: "Could not read this document. Try a clearer photo.",
+    saveError: "Could not save. Please try again.",
+    retry: "Try again",
+    review: "Check and confirm",
+    needsReview: "Not used until you confirm it.",
+    conditions: "Conditions",
+    tests: "Tests",
+    followUps: "Follow-ups",
+    dose: "Dose",
+    frequency: "How often",
+    asWritten: "As written",
+    remove: "Remove",
+    noFacts: "Nothing was read from this document.",
+    fromDocument: "From the document",
+    provider: "Provider",
+    providerRequired: "Add the provider name to confirm.",
+    notFound: "This record was not found.",
+    openRecord: "Open",
+    confirmedHint: "Confirmed. Used in summaries and answers.",
+  },
+
+  chatUi: {
+    thinking: "Looking in the records…",
+    error: "Could not get an answer. Please try again.",
+    suggestions: ["What tablets does Appa take?", "Does he have any allergies?", "What was his last HbA1c?"],
+    empty: "Ask a question about Ramesh's checked records.",
+  },
 };
 
 export type Strings = typeof en;
@@ -292,6 +331,45 @@ export const ta: Strings = {
       `நீங்கள் ரமேஷின் ${visit} சுருக்கத்தைப் பகிர்கிறீர்கள்: மருந்துகள், நோய் நிலைகள், ஒவ்வாமைகள் மற்றும் பரிசோதனைகள். இணைப்பு 24 மணி நேரம் செயல்படும். அசல் புகைப்படங்கள் பகிரப்படாது.`,
     share: "பகிர்",
     cancel: "இப்போது வேண்டாம்",
+  },
+
+  recordTypes: {
+    discharge_summary: "டிஸ்சார்ஜ் சுருக்கம்",
+    prescription: "மருந்துச் சீட்டு",
+    lab_report: "ஆய்வக அறிக்கை",
+    pharmacy_bill: "மருந்தகப் பில்",
+    other: "மற்றவை",
+  },
+
+  recordsUi: {
+    empty: "இன்னும் ஆவணங்கள் இல்லை. முதல் ஆவணத்தைச் சேர்க்கவும்.",
+    loadError: "ஆவணங்களை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    readError: "இந்த ஆவணத்தைப் படிக்க முடியவில்லை. தெளிவான படத்தை முயற்சிக்கவும்.",
+    saveError: "சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    retry: "மீண்டும் முயற்சி",
+    review: "சரிபார்த்து உறுதி செய்யவும்",
+    needsReview: "நீங்கள் உறுதி செய்யும் வரை பயன்படுத்தப்படாது.",
+    conditions: "நோய் நிலைகள்",
+    tests: "பரிசோதனைகள்",
+    followUps: "தொடர் சிகிச்சை",
+    dose: "அளவு",
+    frequency: "எத்தனை முறை",
+    asWritten: "எழுதியபடி",
+    remove: "நீக்கு",
+    noFacts: "இந்த ஆவணத்திலிருந்து எதுவும் படிக்கப்படவில்லை.",
+    fromDocument: "ஆவணத்தில்",
+    provider: "மருத்துவமனை / கிளினிக்",
+    providerRequired: "உறுதி செய்ய மருத்துவமனை பெயரைச் சேர்க்கவும்.",
+    notFound: "இந்த ஆவணம் கிடைக்கவில்லை.",
+    openRecord: "திற",
+    confirmedHint: "உறுதி செய்யப்பட்டது. சுருக்கங்களிலும் பதில்களிலும் பயன்படுத்தப்படும்.",
+  },
+
+  chatUi: {
+    thinking: "ஆவணங்களில் தேடுகிறது…",
+    error: "பதிலைப் பெற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    suggestions: ["அப்பா என்ன மாத்திரை சாப்பிடுகிறார்?", "அவருக்கு ஏதேனும் ஒவ்வாமை உள்ளதா?", "அவரது கடைசி HbA1c எவ்வளவு?"],
+    empty: "ரமேஷின் சரிபார்க்கப்பட்ட ஆவணங்களைப் பற்றி கேள்வி கேளுங்கள்.",
   },
 };
 
