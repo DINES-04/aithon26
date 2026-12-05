@@ -56,6 +56,18 @@ await check("Google Gemini", ["GEMINI_API_KEY"], async () => {
   return [r.status === 200, `HTTP ${r.status}`];
 });
 
+// Each key in GEMINI_API_KEYS (rotation), tested one by one; only the key number is shown.
+const geminiPool = [...new Set((env.GEMINI_API_KEYS ?? "").split(",").map((k) => k.trim()).filter(Boolean))];
+for (const [i, key] of geminiPool.entries()) {
+  env[`__GEMINI_POOL_${i}`] = key;
+  await check(`Gemini key #${i + 1} of ${geminiPool.length}`, [`__GEMINI_POOL_${i}`], async () => {
+    const r = await http("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", {
+      headers: { "x-goog-api-key": key },
+    });
+    return [r.status === 200, `HTTP ${r.status}`];
+  });
+}
+
 await check("Groq", ["GROQ_API_KEY"], async () => {
   const r = await http("https://api.groq.com/openai/v1/models", {
     headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },

@@ -18,7 +18,7 @@ export type AiImage = { base64: string; mimeType: string };
 function providerOrder(hasImage: boolean): AiProvider[] {
   const has: Record<AiProvider, boolean> = {
     claude: !!process.env.ANTHROPIC_API_KEY,
-    gemini: !!process.env.GEMINI_API_KEY,
+    gemini: geminiKeys().length > 0,
     groq: !!process.env.GROQ_API_KEY,
   };
   const order: AiProvider[] = hasImage ? ["claude", "gemini", "groq"] : ["claude", "groq", "gemini"];
@@ -151,6 +151,38 @@ async function askClaude(prompt: string, system?: string, image?: AiImage, json 
   return { text: out, provider: "claude", model: response.model };
 }
 
+// ---------- Gemini with key and model rotation ----------
+// GEMINI_API_KEYS = comma-separated keys, one per teammate, each from their OWN Google account (the free limit is
+// per Google Cloud project AND per model: ~20 requests/day/model on the free tier, Dec 2026). GEMINI_API_KEY is
+// also used if set. GEMINI_MODELS = models to try in order; each has its own daily allowance.
+// Order: model 1 on every key (taking turns), then model 2 on every key, then the next provider (Groq).
+// A key that hits a per-minute limit is skipped for 60 s, a daily limit for 30 min, an invalid key for 10 min.
+// Logs show only the key number, never the key.
+
+function geminiKeys(): string[] {
+  const all = [process.env.GEMINI_API_KEY, ...(process.env.GEMINI_API_KEYS ?? "").split(",")];
+  return [...new Set(all.map((k) => k?.trim() ?? "").filter(Boolean))];
+}
+
+function geminiModels(): string[] {
+  const list = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-3.1-flash-lite")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return [...new Set(list)];
+}
+
+const cooldownUntil = new Map<string, number>(); // "key" or "key|model" -> time; per server instance
+let nextKeyIndex = 0;
+
+function errorInfo(err: unknown): { status?: number; text: string } {
+  const e = err as { status?: unknown; message?: unknown };
+  const text = typeof e?.message === "string" ? e.message : String(err);
+  if (typeof e?.status === "number") return { status: e.status, text };
+  const m = text.match(/"code":\s*(\d{3})/);
+  return { status: m ? Number(m[1]) : undefined, text };
+}
+
 async function askGemini(
   prompt: string,
   system?: string,
@@ -158,27 +190,63 @@ async function askGemini(
   json = false,
   hasBackup = false,
 ): Promise<AiResult> {
-  // "-latest" aliases return 404 for new keys; gemini-3.5-flash answered in ~6 s when tested (Dec 2026).
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
-  // The SDK retries a 429 up to 5 times with waits up to 60 s. With a backup provider, fail fast instead.
-  const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    // Gemini usually answers in 7-9 s; when it's slow, hand over to the backup after 20 s instead of 45 s.
-    httpOptions: { timeout: hasBackup ? 20_000 : TIMEOUT_MS, retryOptions: { attempts: hasBackup ? 1 : 2 } },
-  });
+  const keys = geminiKeys();
+  const models = geminiModels();
+  if (keys.length === 0) throw new Error("No Gemini key set");
+
   const parts = [
     ...(image ? [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }] : []),
     { text: prompt },
   ];
-  const response = await ai.models.generateContent({
-    model,
-    contents: [{ role: "user", parts }],
-    config: {
-      ...(system ? { systemInstruction: system } : {}),
-      ...(json ? { responseMimeType: "application/json" } : {}),
-    },
-  });
-  return { text: response.text ?? "", provider: "gemini", model };
+  const start = nextKeyIndex++ % keys.length; // take turns across keys
+  let lastError: unknown = new Error("All Gemini keys are cooling down");
+
+  for (const [mi, model] of models.entries()) {
+    const now = Date.now();
+    const ready = keys
+      .map((key, i) => ({ key, n: i + 1, pos: (i - start + keys.length) % keys.length }))
+      .filter(({ key }) => (cooldownUntil.get(key) ?? 0) <= now && (cooldownUntil.get(`${key}|${model}`) ?? 0) <= now)
+      .sort((a, b) => a.pos - b.pos);
+
+    for (const [ki, { key, n }] of ready.entries()) {
+      const moreToTry = hasBackup || ki < ready.length - 1 || mi < models.length - 1;
+      // The SDK retries a 429 up to 5 times with waits up to 60 s: with something else to try, fail fast instead.
+      // Gemini usually answers in 5-9 s; when it's slow, move on after 20 s instead of 45 s.
+      const ai = new GoogleGenAI({
+        apiKey: key,
+        httpOptions: { timeout: moreToTry ? 20_000 : TIMEOUT_MS, retryOptions: { attempts: moreToTry ? 1 : 2 } },
+      });
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: [{ role: "user", parts }],
+          config: {
+            ...(system ? { systemInstruction: system } : {}),
+            ...(json ? { responseMimeType: "application/json" } : {}),
+          },
+        });
+        return { text: response.text ?? "", provider: "gemini", model: `${model} (key #${n})` };
+      } catch (err) {
+        lastError = err;
+        const { status, text } = errorInfo(err);
+        if (status === 429) {
+          const daily = /PerDay/i.test(text);
+          cooldownUntil.set(`${key}|${model}`, Date.now() + (daily ? 30 : 1) * 60_000);
+          console.warn(`[ai] Gemini key #${n} hit its ${daily ? "daily" : "per-minute"} limit on ${model}, trying the next key`);
+          continue;
+        }
+        if (status === 400 || status === 401 || status === 403) {
+          cooldownUntil.set(key, Date.now() + 10 * 60_000);
+          console.warn(`[ai] Gemini key #${n} was rejected (HTTP ${status}), trying the next key`);
+          continue;
+        }
+        // 404 (model retired), 5xx, timeout: the model itself is unavailable or slow; another key won't help.
+        console.warn(`[ai] ${model} unavailable (${status ?? "timeout"}), trying the next model`);
+        break;
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("All Gemini keys failed");
 }
 
 // Groq: OpenAI-compatible API, free tier (~30 requests/min per model). Text model for chat; vision model for photos.
