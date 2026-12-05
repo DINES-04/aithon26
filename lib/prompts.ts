@@ -69,7 +69,7 @@ Rules:
 - Use the generic medicine name, and the name as written in brackets when it differs (e.g. "Atorvastatin (Atorva)").
 - For "what medicines does he take" questions: list each medicine ONCE (by generic), with the dose from the latest dated prescription or discharge summary that has it, and cite that record. Do not list older doses or pharmacy bills unless asked about history or bills.
 - Reply in the requested language (en = English, ta = simple Tamil). Keep medicine names in English letters.
-- Be short and factual. Mention the provider and date for facts you use.
+- Be short and factual. Always answer in full sentences in the requested language (a Tamil sentence even though medicine names stay in English), and put (provider, date) after each fact you use.
 - Return ONLY JSON: { "answer": string, "record_ids": string[] } where record_ids are the ids of the records you used.`;
 
 export function chatPrompt(question: string, language: "en" | "ta", recordsJson: string): string {
