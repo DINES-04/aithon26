@@ -4,6 +4,10 @@
 
 Hackathon on Sat 5 Dec 2026 (Coimbatore). We build 10:00–17:00 and pitch at 17:00. Optimise for a working, demoable slice: one user finishing one main task end to end. Push back on scope creep.
 
+## The plan: read `docs/SPEC.md` first
+
+It is the single source of truth: scope, demo story, SQL, the extracted-JSON shape, the summary rules (computed in code), API contracts, file ownership and roles. Work on the `sprint` branch and only edit files you own (see "FILE OWNERSHIP" in the spec). Shared types live in `lib/types.ts`; build UI against `lib/mock.ts` until the APIs are ready.
+
 ## Problem we chose: Personal Medical History Access Across Providers
 
 A family caregiver (e.g. a son or daughter caring for a parent who had a stroke) must find and communicate the patient's history at a new-specialist or emergency visit, when records are scattered on paper across several hospitals and clinics.
