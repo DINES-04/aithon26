@@ -227,3 +227,33 @@ Storage and IDs exist at scale; we solve the next step: a summary built for THIS
 6. What we measured (real numbers from the venue).
 7. Real vs simulated + privacy/consent: synthetic data only; demo access is open (anyone with the public key can read/write records and see photos), which is why we use only synthetic data; 24h expiring, self-contained English snapshot; the app never advises on medicines.
 8. Next: per-user access (login, owner-only RLS, signed photo URLs, consent-scoped shares), ABHA linking, more visit types, more languages. "Built in Coimbatore with Tamil prescriptions: if it works here, it works anywhere."
+
+---
+
+## CHANGE LOG (append-only)
+Rules: never edit text above this section. Add new changes as new rows. Owners update only the **Status** of their own rows (Open → Done) and push.
+
+### 12:45 · Privacy, consent, wording (Sarvesh)
+| ID | Change | Owner | Status |
+|---|---|---|---|
+| C1 | **Consent step before the QR** (part of CORE 3 Share, not an extra): confirm screen → "Share" → only then create the share. Wording: C2. | Dinesh | Open |
+| C2 | UI WORDING additions: **Title** "Share with a doctor?" · **Body** "You're sharing Ramesh's {visit type} summary: medicines, conditions, allergies and tests. The link works for 24 hours. Original photos are not shared." · **Button** "Share" · **Cancel** "Not now" | Naveen (strings) | Open |
+| C3 | Add record screen, above upload: "Records you add are read by AI to pull out medicines, tests and allergies. You check everything before it's used." | Naveen (strings), Dinesh (screen) | Open |
+| C4 | Wording: wherever we say "Tamil-first", read **"Tamil or English, whichever the family prefers"**. Records stay as written (mostly English), doctor view is English, family chooses Tamil or English. | Sarvesh (pitch) | Open |
+| C5 | Record #6 Tamil image: SYNTHETIC stamp covers the date (தேதி: 25-11-2026). Move the stamp lower and re-test extraction twice. Keep rec6-english.png as backup. | Sanjay | Open |
+| C6 | `normalizeDose("75")` must equal "75 mg" (record #3 says "Clopidogrel 75"), or record #3 is never extracted live. | Sanjay | Open |
+
+### PRIVACY & CONSENT (privacy by design)
+**Built today**
+- Consent step before every share (C1).
+- Minimisation: the doctor gets only the visit-specific English summary snapshot – never the raw photos or the full file.
+- Limited access: share links expire after 24h; the doctor view reads one share by code and nothing else.
+- Human confirmation: nothing AI-read reaches a summary, the chatbot or a doctor until the caregiver confirms it.
+- Synthetic data only; database in Supabase Mumbai region.
+
+**Say in the pitch (slide 7) as next steps**
+- Whose data: the patient's. The caregiver acts on his behalf; production needs the patient's (or a legal guardian's) consent for the caregiver to manage records, aligned with ABDM consent flows.
+- Per-user access: login, owner-only RLS, signed photo URLs, "Revoke now" on shares, a log of who viewed.
+- AI processing: today synthetic data only (Gemini API). Production: paid/enterprise AI tier where records are never used for training, a data processing agreement, India-region processing where available, and clear notice that AI reads the records. The product stays a records tool – no clinical advice – which also matches the AI provider's use restrictions.
+- Offline / printable Emergency card for places with no signal.
+- India's DPDP Act 2023 and DPDP Rules 2025 are being phased in (consent managers from Nov 2026, most obligations from May 2027): built consent-first and ready for it. (Pitch-level; not a compliance claim.)
