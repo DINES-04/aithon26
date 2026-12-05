@@ -14,6 +14,8 @@ create table public.records (
   status text not null default 'ai_read' check (status in ('ai_read','confirmed')),
   created_at timestamptz not null default now()
 );
+-- C18: optional caregiver note, shown as "Added by Lakshmi"; never a cited fact. Safe to rerun on an existing table.
+alter table public.records add column if not exists caregiver_note text;
 
 create table public.share_links (
   id uuid primary key default gen_random_uuid(),
