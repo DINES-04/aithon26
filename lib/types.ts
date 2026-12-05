@@ -70,6 +70,7 @@ export type MedicalRecord = {
   language: Lang;
   extracted: Extracted;
   status: RecordStatus;
+  caregiver_note?: string | null; // C18: shown as "Added by Lakshmi"; never a cited fact, never used by rules or chat
   created_at: string;
 };
 
@@ -115,7 +116,7 @@ export type Summary = {
 
 // ---------- API contracts ----------
 
-export type ExtractRequest = { imageBase64: string; mimeType: string };
+export type ExtractRequest = { imageBase64: string; mimeType: string; caregiver_note?: string }; // note = hint only (C18)
 export type ExtractResponse = {
   provider: string | null;
   type: RecordType;
