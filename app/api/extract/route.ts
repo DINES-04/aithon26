@@ -1,15 +1,18 @@
-// POST /api/extract  { imageBase64, mimeType } -> ExtractResponse   (spec v4, "Records: Add record")
+// POST /api/extract  { imageBase64, mimeType, caregiver_note? } -> ExtractResponse   (spec v4, "Records: Add record")
+// caregiver_note (C18) is only a hint for provider/type/date; the document always wins (see extractPrompt).
 // AI reads one photo of a medical document. It does NOT save: the caregiver's review screen saves.
 import { connection } from "next/server";
 import { askAIJson } from "@/lib/ai";
 import { normalizeExtractResponse } from "@/lib/normalize";
-import { EXTRACT_PROMPT, EXTRACT_SYSTEM } from "@/lib/prompts";
+import { EXTRACT_SYSTEM, extractPrompt } from "@/lib/prompts";
 import type { ExtractRequest, ExtractResponse } from "@/lib/types";
 
 export const maxDuration = 60;
 
 /** ~6 MB of base64 text (the browser resizes to ~1600px JPEG, well under this). */
 const MAX_BASE64_CHARS = 6_000_000;
+/** A short hint such as "Neurology follow-up, Dr. Ranganathan"; anything longer is cut. */
+const MAX_NOTE_CHARS = 300;
 
 export async function POST(request: Request) {
   await connection();
@@ -22,6 +25,7 @@ export async function POST(request: Request) {
   }
 
   const { imageBase64, mimeType } = body;
+  const note = typeof body.caregiver_note === "string" ? body.caregiver_note.trim().slice(0, MAX_NOTE_CHARS) : "";
   if (typeof imageBase64 !== "string" || typeof mimeType !== "string") {
     return Response.json({ error: "imageBase64 and mimeType must be strings" }, { status: 400 });
   }
@@ -37,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const raw = await askAIJson<unknown>(EXTRACT_PROMPT, EXTRACT_SYSTEM, { base64, mimeType });
+    const raw = await askAIJson<unknown>(extractPrompt(note || undefined), EXTRACT_SYSTEM, { base64, mimeType });
     return Response.json(normalizeExtractResponse(raw) satisfies ExtractResponse);
   } catch (err) {
     console.error("[api/extract]", err);
